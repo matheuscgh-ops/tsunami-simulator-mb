@@ -8,16 +8,16 @@ function compute() {
   const wave = quake ? { H: 0, T: 1 } : { H: S.H, T: S.T * 60 };
   drawStops();
   const finish = r => { if (id !== job) return; frames = buf; fx = lfx; res = r; done = N; setRange(); if (HUM.on) humanGo(); report(); };
-  let lfx; const local = () => { lfx = makeFx(grid, N); const { r, go } = runScenario(grid, wave, HOURS, (k, h, q) => { buf.set(h, k * n); lfx.add(k, h, q); }, watch), it = go();
+  let lfx; const local = () => { lfx = makeFx(grid, N); grid.cover = landCover(grid, site); const { r, go } = runScenario(grid, wave, HOURS, (k, h, q) => { buf.set(h, k * n); lfx.add(k, h, q); }, watch), it = go();
     (function slice() { if (id !== job) return; const t = performance.now(); let d; do d = it.next(); while (!d.done && performance.now() - t < 30); if (d.done) return finish(r); progress(d.value); setTimeout(slice, 0); })(); };
   const progress = k => { if (id === job) shown = $('verdict').textContent = `Calculando a onda… ${Math.round(k / N * 100)}%`; };
   try {
-    const src = `const G=9.81,FRAME=${FRAME};${makeGrid}${makeSolver}${quakeFault}${applyQuake}${runScenario}${makeFx}
-onmessage=({data:{p,wave,hours,quake,watch}})=>{const g=makeGrid(p);if(quake)applyQuake(g,quake);const N=hours*3600/FRAME,buf=new Float32Array((N+1)*g.n),f=makeFx(g,N);const{r,go}=runScenario(g,wave,hours,(k,h,q)=>{buf.set(h,k*g.n);f.add(k,h,q);if(k%120===0)postMessage({k})},watch);for(const _ of go());const{vel,foam,mud}=f;postMessage({r,buf,vel,foam,mud},[buf.buffer,vel.buffer,foam.buffer,mud.buffer])}`;
+    const src = `const G=9.81,FRAME=${FRAME};${makeGrid}${landCover}${dragOf}${makeSolver}${quakeFault}${applyQuake}${runScenario}${makeFx}
+onmessage=({data:{p,wave,hours,quake,watch,cover}})=>{const g=makeGrid(p);g.cover=landCover(g,cover);if(quake)applyQuake(g,quake);const N=hours*3600/FRAME,buf=new Float32Array((N+1)*g.n),f=makeFx(g,N);const{r,go}=runScenario(g,wave,hours,(k,h,q)=>{buf.set(h,k*g.n);f.add(k,h,q);if(k%120===0)postMessage({k})},watch);for(const _ of go());const{vel,foam,mud}=f;postMessage({r,buf,vel,foam,mud},[buf.buffer,vel.buffer,foam.buffer,mud.buffer])}`;
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); const w = worker = new Worker(url);
     w.onmessage = ({ data: d }) => { if (id !== job) return; if (d.r) { d.buf.set(buf.subarray(0, n)); frames = d.buf; fx = d; res = d.r; done = N; setRange(); if (HUM.on) humanGo(); report(); w.terminate(); } else progress(d.k); };
     w.onerror = e => { e.preventDefault(); w.terminate(); if (id === job) local(); };
-    w.postMessage({ p: PROFILE, wave, hours: HOURS, quake, watch });
+    w.postMessage({ p: PROFILE, wave, hours: HOURS, quake, watch, cover: { towns: site.towns, veg: site.veg, tree: site.tree } });
   } catch { local(); }
 }
 // One timeline per scenario, whatever the view: it starts at t = 0 and ends 30 min after the peak.

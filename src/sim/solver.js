@@ -9,9 +9,28 @@ function makeGrid(prof) {
     const m = a / b; return v < 0 ? Math.min(-0.3, m) : Math.max(0.05, x[i] > -1000 ? Math.min(m, 0.15 - x[i] * 0.008) : m); }); // a real beach ramp down to the sea
   return { x: Float64Array.from(x), dx: Float64Array.from(dx), z: Float64Array.from(zs), n: x.length };
 }
-// 1D shallow-water equations: MUSCL + hydrostatic reconstruction (Audusse), HLL flux, Heun steps, Manning friction.
+// What stands in the way of the water in each cell, from the towns and the vegetation of a map.
+// a: frontal area per volume (1/m), Cd included; top: height in metres; keep: share still standing after deep water has passed; soft: depth at which it starts to give way
+function landCover(grid, { towns = [], veg = null, tree = 0 } = {}) {
+  const { x, n } = grid, a = new Float64Array(n), top = new Float64Array(n), keep = new Float64Array(n).fill(1), soft = new Float64Array(n).fill(4);
+  for (let i = 0; i < n; i++) {
+    const k = x[i] / 1000; if (k > 0) continue; const t = towns.find(q => k > q[0] && k < q[1]);
+    if (t) { const tall = Math.min(30, Math.max(4, t[4])); a[i] = 1.5 * 0.045 * t[5]; top[i] = tall; keep[i] = 0.25 + 0.5 * Math.min(1, Math.max(0, (tall - 9) / 20)); soft[i] = 2; continue; } // houses 12 m wide with a third of the ground built: wood is swept away, concrete stays
+    const v = veg ? veg.find(q => k > q[0] && k <= q[1])?.[2] ?? 0 : tree; if (v <= 0) continue;
+    if (v < 3) { a[i] = 0.02; top[i] = 1; } else { a[i] = 1.2 * 0.010; top[i] = v; keep[i] = 0.3; }
+  }
+  return { a, top, keep, soft };
+}
+// Drag of the bottom and of everything standing on it, as a coefficient: force per area = density x Cf x u^2.
+// Bottom: Manning. Obstacles: form drag on the submerged part (Aburaya and Imamura 2002; Koshimura and others 2009). Once the water is far above them they act as a rough bed (logarithmic law).
+function dragOf(h, n0, a, top) {
+  const bed = G * n0 * n0 / Math.cbrt(Math.max(h, 0.1)); if (a <= 0) return bed; let c = a * Math.min(h, top) / 2;
+  if (h > top) { const w = Math.min(1, (h - top) / top), cap = (0.4 / (Math.log(h / top) + 1.8)) ** 2; c = 1 / (1 / c + w / cap); }
+  return bed + c;
+}
+// 1D shallow-water equations: MUSCL + hydrostatic reconstruction (Audusse), HLL flux, Heun steps, drag of ground, houses and trees, and turbulent viscosity.
 function makeSolver(grid, wave) {
-  const { x, dx, z, n } = grid, DRY = 0.02;
+  const { x, dx, z, n } = grid, DRY = 0.02, cv = grid.cover || landCover(grid), most = new Float64Array(n), nu = new Float64Array(n);
   const h = new Float64Array(n), q = new Float64Array(n), h0 = new Float64Array(n), q0 = new Float64Array(n);
   const u = new Float64Array(n), e = new Float64Array(n), dh = new Float64Array(n), dq = new Float64Array(n);
   const sh = new Float64Array(n), su = new Float64Array(n), se = new Float64Array(n);
@@ -65,9 +84,12 @@ function makeSolver(grid, wave) {
         h[i] = Math.max(0, (h0[i] + h[i] + dt * dh[i]) / 2);
         if (h[i] <= DRY) { q[i] = 0; continue; }
         q[i] = (q0[i] + q[i] + dt * dq[i]) / 2;
-        const m = x[i] > 0 ? 0.025 : 0.05; // Manning: sea bed / land with forest and city
-        q[i] /= 1 + dt * G * m * m * Math.abs(q[i]) / (h[i] > 0.1 ? h[i] * h[i] * Math.cbrt(h[i]) : 0.0046);
+        const H = h[i], u0 = Math.abs(q[i]) / H; let ob = cv.a[i]; if (ob > 0) { if (H > most[i]) most[i] = H; ob *= 1 - (1 - cv.keep[i]) * Math.min(1, Math.max(0, (most[i] - cv.soft[i]) / 4)); }
+        const cf = dragOf(H, x[i] > 0 ? 0.025 : 0.045, ob, cv.top[i]); q[i] /= 1 + dt * cf * u0 / Math.max(H, 0.05);
+        nu[i] = x[i] < 20000 ? 0.067 * Math.sqrt(cf) * u0 * H * H : 0; // turbulent viscosity (0.067 x friction velocity x depth) times depth
       }
+      // neighbouring water at different speeds drags on each other
+      let fl = 0; for (let i = Math.max(1, lo); i < n && x[i] < 20000; i++) { let f = 0; if (h[i] > 0.1 && h[i - 1] > 0.1) { const d = (dx[i] + dx[i - 1]) / 2, hm = Math.min(h[i], h[i - 1]); f = Math.min((nu[i] + nu[i - 1]) / 2 / d, 0.2 * hm * d / dt) * (q[i] / h[i] - q[i - 1] / h[i - 1]); } q[i - 1] += dt * (f - fl) / dx[i - 1]; fl = f; }
       s.t += dt;
     }
   } };
