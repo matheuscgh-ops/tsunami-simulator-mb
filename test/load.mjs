@@ -6,7 +6,7 @@ export function load(files, names, globals = {}) { // plain functions run at ful
   const code = files.map(src).join('\n').replace(/\{\{(shaders\/[\w-]+\.glsl)\}\}/g, (_, p) => shader(p));
   return new Function(...Object.keys(globals), code + `\n;return {${names}}`)(...Object.values(globals));
 }
-export const solver = () => load(['sim/solver.js'], 'makeGrid,landCover,dragOf,makeSolver,runScenario,applyQuake,quakeFault,makeFx,FRAME');
+export const solver = () => load(['sim/solver.js'], 'makeGrid,landCover,dragOf,valleyFlow,makeSolver,runScenario,applyQuake,quakeFault,makeFx,FRAME');
 export function sites() {
   const text = src('app/10-sites.js').replace(/\{\{(data\/[\w-]+\.json)\}\}/g, (_, p) => src(p));
   return new Function('FRAME', 'FPM', 'nf', text + '\n;return SITES')(5, 12, v => String(Math.round(v * 10) / 10));

@@ -60,6 +60,7 @@ class SoundStage {
   }
   road(roll, f, wind, fw) { const r = this.hiss('roll', this.white, ['bandpass', 500, .6], ['lowpass', 2200]); this.to(r.g, Math.min(.8, roll), .15); this.to(r.f[0].frequency, f, .15); const w = this.hiss('wind', this.white, ['bandpass', 700, .45]); this.to(w.g, Math.min(.8, wind), .2); this.to(w.f[0].frequency, Math.min(2600, fw), .2); }
   train(s, ahead) {
+    if (s.buzz && Math.random() < .10) { const t = this.A.currentTime + Math.random() * .1; this.hit(t, 3200, 2, .10, .03); this.hit(t + .02, 120, 4, .30, .16); if (Math.random() < .3) this.hit(t + .05, 5200, 1, .16, .05, 'highpass'); } // lamps failing
     const c = TRAIN_SOUND[s.kind], T = this.A.currentTime, u = Math.min(1, s.v / s.max), go = s.v > .3 ? 1 : 0, pull = Math.min(1, Math.max(0, s.a) / 2.4), brk = Math.min(1, Math.max(0, -s.a) / 2), work = Math.max(pull, brk * .8), tn = s.tunnel ? 1.5 : 1;
     if (c.mag) { // rubber wheels up to 150 km/h, then it lifts and only the field and the air are left
       const lift = Math.min(1, Math.max(0, (s.v - 135) / 30)), f = s.v / 3.6 / 2.7; const h = this.tone('field', [6, .5], 60, ['lowpass', 900]); this.to(h.o, 14 + f * .5, .1); this.to(h.g, .10 + .26 * u + .10 * work, .15); this.to(h.f[0].frequency, 500 + 1500 * u, .2);

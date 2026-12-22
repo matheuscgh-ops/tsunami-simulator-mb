@@ -11,15 +11,15 @@ function makeGrid(prof) {
 }
 // What stands in the way of the water in each cell, from the towns and the vegetation of a map.
 // a: frontal area per volume (1/m), Cd included; top: height in metres; keep: share still standing after deep water has passed; soft: depth at which it starts to give way
-function landCover(grid, { towns = [], veg = null, tree = 0 } = {}) {
-  const { x, n } = grid, a = new Float64Array(n), top = new Float64Array(n), keep = new Float64Array(n).fill(1), soft = new Float64Array(n).fill(4);
+function landCover(grid, { towns = [], veg = null, tree = 0, rivers = [] } = {}) {
+  const { x, n } = grid, a = new Float64Array(n), top = new Float64Array(n), keep = new Float64Array(n).fill(1), soft = new Float64Array(n).fill(4), river = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    const k = x[i] / 1000; if (k > 0) continue; const t = towns.find(q => k > q[0] && k < q[1]);
+    const k = x[i] / 1000; if (k > 0) continue; for (const [p, q, share] of rivers) if (k > p && k < q) river[i] = share; const t = towns.find(q => k > q[0] && k < q[1]);
     if (t) { const tall = Math.min(30, Math.max(4, t[4])); a[i] = 1.5 * 0.045 * t[5]; top[i] = tall; keep[i] = 0.25 + 0.5 * Math.min(1, Math.max(0, (tall - 9) / 20)); soft[i] = 2; continue; } // houses 12 m wide with a third of the ground built: wood is swept away, concrete stays
     const v = veg ? veg.find(q => k > q[0] && k <= q[1])?.[2] ?? 0 : tree; if (v <= 0) continue;
     if (v < 3) { a[i] = 0.02; top[i] = 1; } else { a[i] = 1.2 * 0.010; top[i] = v; keep[i] = 0.3; }
   }
-  return { a, top, keep, soft };
+  return { a, top, keep, soft, river };
 }
 // Drag of the bottom and of everything standing on it, as a coefficient: force per area = density x Cf x u^2.
 // Bottom: Manning. Obstacles: form drag on the submerged part (Aburaya and Imamura 2002; Koshimura and others 2009). Once the water is far above them they act as a rough bed (logarithmic law).
@@ -28,9 +28,24 @@ function dragOf(h, n0, a, top) {
   if (h > top) { const w = Math.min(1, (h - top) / top), cap = (0.4 / (Math.log(h / top) + 1.8)) ** 2; c = 1 / (1 / c + w / cap); }
   return bed + c;
 }
+// Valleys beside the line: water that finds its way around a mountain the line can only climb.
+// Each way has a sill (m), a width at the sill w that opens by k metres for each metre of depth, a length L (m) and a roughness n.
+// Flow: a weir at the entrance or friction along the valley, whichever lets less through. Returns m3/s, positive from a to b (levels in m).
+function valleyFlow(way, a, b) {
+  const up = Math.max(a, b), H = up - way.sill; if (H <= 0 || a === b) return 0; const low = Math.max(0, Math.min(a, b) - way.sill), wide = way.w + way.k * H * 0.5, drop = Math.abs(a - Math.max(b, way.sill)) || Math.abs(a - b), mid = (H + low) / 2 + 0.01;
+  const weir = 1.7 * wide * H ** 1.5 * Math.sqrt(Math.max(0, 1 - (low / H) ** 1.5)), channel = wide * mid ** (5 / 3) * Math.sqrt(Math.min(Math.abs(a - b), drop) / way.L) / way.n; return Math.sign(a - b) * Math.min(weir, channel);
+}
+function makeSide(grid, side) {
+  if (!side) return null; const { x, z, n } = grid, cells = ([p, q]) => { const o = []; for (let i = 0; i < n; i++) if (x[i] / 1000 > p && x[i] / 1000 < q) o.push(i); return o; }, A = cells(side.from), B = cells(side.to), Q = side.ways.map(() => 0);
+  const level = (h, c) => { let s = 0, m = 0; for (const i of c) if (h[i] > 0.3) { s += h[i] + z[i]; m++; } return m ? s / m : null; }, bed = z[B[B.length >> 1]];
+  return { step(h, dt) { const a = level(h, A), b = level(h, B) ?? bed; let sum = 0; side.ways.forEach((w, j) => { const q = a == null ? (b > w.sill ? valleyFlow(w, w.sill - 1, b) : 0) : valleyFlow(w, a, b), v = Math.max(1.5, Math.abs(q) / (w.w + 1) ** 0.5 / 400), lag = w.L / Math.min(12, v); Q[j] += (q - Q[j]) * Math.min(1, dt / lag); sum += Q[j]; });
+    if (Math.abs(sum) < 1) return; const da = sum * dt / side.plain, db = sum * dt / side.lake; for (const i of A) if (h[i] > 0.3 || da < 0) h[i] = Math.max(0, h[i] - da); for (const i of B) h[i] = Math.max(0, h[i] + db); } };
+}
+// Rivers and canals beside the line carry the water past the houses: two flows side by side under the same slope. share: part of the width that is river, some 5 m deeper than the streets
+const besideRiver = (cf, h, share) => ((1 - share) / Math.sqrt(cf) + share * (1 + 5 / Math.max(h, 0.3)) ** 1.5 / Math.sqrt(G * 0.025 ** 2 / Math.cbrt(h + 5))) ** -2;
 // 1D shallow-water equations: MUSCL + hydrostatic reconstruction (Audusse), HLL flux, Heun steps, drag of ground, houses and trees, and turbulent viscosity.
 function makeSolver(grid, wave) {
-  const { x, dx, z, n } = grid, DRY = 0.02, cv = grid.cover || landCover(grid), most = new Float64Array(n), nu = new Float64Array(n);
+  const { x, dx, z, n } = grid, DRY = 0.02, cv = grid.cover || landCover(grid), most = new Float64Array(n), nu = new Float64Array(n), side = makeSide(grid, grid.side);
   const h = new Float64Array(n), q = new Float64Array(n), h0 = new Float64Array(n), q0 = new Float64Array(n);
   const u = new Float64Array(n), e = new Float64Array(n), dh = new Float64Array(n), dq = new Float64Array(n);
   const sh = new Float64Array(n), su = new Float64Array(n), se = new Float64Array(n);
@@ -85,12 +100,12 @@ function makeSolver(grid, wave) {
         if (h[i] <= DRY) { q[i] = 0; continue; }
         q[i] = (q0[i] + q[i] + dt * dq[i]) / 2;
         const H = h[i], u0 = Math.abs(q[i]) / H; let ob = cv.a[i]; if (ob > 0) { if (H > most[i]) most[i] = H; ob *= 1 - (1 - cv.keep[i]) * Math.min(1, Math.max(0, (most[i] - cv.soft[i]) / 4)); }
-        const cf = dragOf(H, x[i] > 0 ? 0.025 : 0.045, ob, cv.top[i]); q[i] /= 1 + dt * cf * u0 / Math.max(H, 0.05);
+        let cf = dragOf(H, x[i] > 0 ? 0.025 : 0.045, ob, cv.top[i]); if (cv.river[i] > 0) cf = besideRiver(cf, H, cv.river[i]); q[i] /= 1 + dt * cf * u0 / Math.max(H, 0.05);
         nu[i] = x[i] < 20000 ? 0.067 * Math.sqrt(cf) * u0 * H * H : 0; // turbulent viscosity (0.067 x friction velocity x depth) times depth
       }
       // neighbouring water at different speeds drags on each other
       let fl = 0; for (let i = Math.max(1, lo); i < n && x[i] < 20000; i++) { let f = 0; if (h[i] > 0.1 && h[i - 1] > 0.1) { const d = (dx[i] + dx[i - 1]) / 2, hm = Math.min(h[i], h[i - 1]); f = Math.min((nu[i] + nu[i - 1]) / 2 / d, 0.2 * hm * d / dt) * (q[i] / h[i] - q[i - 1] / h[i - 1]); } q[i - 1] += dt * (f - fl) / dx[i - 1]; fl = f; }
-      s.t += dt;
+      if (side) side.step(h, dt); s.t += dt;
     }
   } };
   return s;
@@ -105,6 +120,7 @@ function quakeFault({ dist, depth, M }) {
 }
 function applyQuake(grid, quake) {
   const f = quakeFault(quake), sn = Math.sin(f.dip), cs = Math.cos(f.dip), g = q => sn * (Math.atan(q) + q / (1 + q * q)) + cs / (1 + q * q);
+  if (quake.tide) for (let i = 0; i < grid.n; i++) grid.z[i] = grid.x[i] < 0 ? Math.max(0.05, grid.z[i] - quake.tide) : grid.z[i] - quake.tide; // high tide: heights are then counted from the raised sea
   grid.z0 = grid.z.slice(); let up = 0, down = 0;
   for (let i = 0; i < grid.n; i++) { const k = grid.x[i] / 1000, u = f.slip * f.spread / Math.PI * (g((f.x1 - k) / f.d1) - g((f.x2 - k) / f.d2)); grid.z[i] += u; up = Math.max(up, u); down = Math.min(down, u); }
   return { ...f, up, down };
@@ -116,12 +132,13 @@ function runScenario(grid, wave, hours, onFrame, site) {
   const s = makeSolver(grid, wave), { x, z, n } = grid, top = new Float32Array(n).fill(-9999);
   const ib = x.findIndex(v => v >= 300), ks = site.stops.map(k => x.findIndex(v => v >= k * 1000)), ig = site.gate == null ? 0 : x.findIndex(v => v >= site.gate * 1000), h0 = Float64Array.from(s.h), N = Math.round(hours * 3600 / FRAME);
   const ridge = new Float64Array(n); for (let i = n - 1, m = 0; i >= 0; i--) { if (x[i] < 0) m = Math.max(m, z[i]); ridge[i] = m; } // highest ground between i and the beach
-  const r = { run: 0, reach: 0, tPeak: 0, beach: 0, stops: ks.map(i => ({ d: 0, t: 0, water: h0[i] > 0 })), gate: ig === 0, N, top, runK: new Float32Array(N + 1), reachK: new Float32Array(N + 1) };
+  const sd = grid.side, iB = sd ? x.findIndex(v => v >= sd.to[1] * 1000) : 0; let iR = 0, over = !sd; if (sd) for (let i = iB; x[i] < sd.from[0] * 1000; i++) if (!iR || z[i] > z[iR]) iR = i; // until the crest is wet, water behind it came around
+  const r = { over, run: 0, reach: 0, tPeak: 0, beach: 0, stops: ks.map(i => ({ d: 0, t: 0, water: h0[i] > 0 || !!sd && x[i] > sd.to[0] * 1000 && x[i] < sd.to[1] * 1000 })), gate: ig === 0, N, top, runK: new Float32Array(N + 1), reachK: new Float32Array(N + 1) };
   function* go() {
     for (let k = 1; k <= N; k++) {
       s.step(k * FRAME);
       if (!r.gate && s.h[ig] > 0.3) r.gate = true;
-      let lead = r.gate ? 0 : ig; while (lead < n - 1 && !(s.h[lead] > 0.3 && h0[lead] < 0.05)) lead++;
+      if (!over && s.h[iR] > 0.3) over = r.over = true; let lead = over ? r.gate ? 0 : ig : iR; while (lead < n - 1 && !(s.h[lead] > 0.3 && h0[lead] < 0.05)) lead++;
       const e = Math.max(s.h[lead] + z[lead], ridge[lead]);
       if (x[lead] < 0 && e > r.run) { r.run = e; r.tPeak = k; }
       if (-x[lead] / 1000 > r.reach) r.reach = -x[lead] / 1000;

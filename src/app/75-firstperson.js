@@ -49,6 +49,9 @@ function waveChip() {
   { const d = hit != null && k >= hit && !plane() ? 0 : g ? Math.max(0, g.d) : 2e5; chase(a.replace('Onda: ', ''), d < 500 ? 2 : d < 3000 ? 1 : 0, d); }
 }
 function boreLabel() {}
+// the lights of the tunnel when the water gets in: decided once per round. In a third of them nothing fails; sometimes the whole line trips after a while
+const drawLots = () => { const fails = Math.random() < .67; return { fails, seed: Math.floor(Math.random() * 200), trip: fails && Math.random() < .45 ? 15 + Math.random() * 90 : 1e9 }; };
+const waterIn = () => { let k = Math.floor(S.k); while (k > 0 && bore.L[k] > 1) k--; return (S.k - k) * FRAME; }; // seconds since the water entered
 function windowFrame() {}
 // the station name board, hung over the platform
 function signs(x0) { const q = x0 < RAIL.to / 2 ? RAIL.to + .12 : -.12, D = (q - x0) * HUM.dir * 1000; if (D < 4 || D > 900) return; const car = isCar(), z = car ? 6.2 : 1.0, a = project(D, car ? -3.4 : -7, z), b = project(D, car ? 3.4 : -2.6, z), h = project(D, 0, z + (car ? 1.7 : .8)); if (!a || !b || !h) return; const w = b[0] - a[0], t = a[1] - h[1]; if (w < 10) return; c.fillStyle = car ? '#0b6b3a' : '#17324d'; c.beginPath(); c.roundRect(a[0], h[1], w, t, t * .12); c.fill(); c.strokeStyle = '#eef3f5'; c.lineWidth = Math.max(1, t * .05); c.stroke(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; const nm = q > -5 ? site.beach : DEST(); let f = t * .62; c.font = `700 ${f}px Barlow,sans-serif`; const m = c.measureText(nm).width; if (m > w * .9) c.font = `700 ${f * w * .9 / m}px Barlow,sans-serif`; c.fillText(nm, a[0] + w / 2, h[1] + t * .53); c.textAlign = 'left'; }
@@ -106,7 +109,7 @@ function drawTunnelGL(time) {
   const q = eyeKm(), tb = tubes.find(t => q > t[0] && q < t[1]) || [q - 1, q + 1], v = HUM.spd ? HUM.spd[clampN(Math.floor(S.k), 0, N)] / 3.6 * (S.playing ? HUM.rate : 0) : 0, near = roar(), sh = still ? 0 : .0006 + near * .010;
   R3.cap = Math.min(1.5, devicePixelRatio || 1); const { g, u: U, dpr } = R3.begin('tunnel', 'tunnel', W, Hh);
   g.uniform2f(U.R, W, Hh); g.uniform1f(U.t, time); g.uniform1f(U.dpr, dpr); g.uniform1f(U.yaw, HUM.yaw + sh * Math.sin(time * 37)); g.uniform1f(U.pit, PIT() + sh * Math.sin(time * 53)); g.uniform1f(U.pos, q * 1000 + 60000); g.uniform1f(U.dir, HUM.dir); g.uniform1f(U.spd, v); g.uniform1f(U.mag, isCar() ? 2 : HUM.train === 'maglev' ? 1 : 0);
-  g.uniform1f(U.end, HUM.dir > 0 ? (tb[1] - q) * 1000 : (q - tb[0]) * 1000); g.uniform1f(U.plug, bore && HUM.dir > 0 && boreAt(bore.L) > 3 ? Math.max(3, (boreFront() - q) * 1000) : 1e6); finish(time, 2); soundTick();
+  g.uniform1f(U.end, HUM.dir > 0 ? (tb[1] - q) * 1000 : (q - tb[0]) * 1000); { const wet = bore && boreAt(bore.L) > 1, W2 = HUM.power ??= drawLots(); g.uniform4f(U.pw, wet && W2.fails && !still ? 1 : 0, W2.seed, bore ? boreFront() * 1000 + 60000 : 1e6, wet ? clampN((waterIn() - W2.trip) / 14, 0, 1) : 0); } g.uniform1f(U.plug, bore && HUM.dir > 0 && boreAt(bore.L) > 3 ? Math.max(3, (boreFront() - q) * 1000) : 1e6); finish(time, 2); soundTick();
 }
 const inBoreView = () => HUM.veh === 'train' && portalKm != null && inTunnel(eyeKm());
 function drawPovText() {
