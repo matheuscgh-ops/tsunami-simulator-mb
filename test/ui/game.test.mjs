@@ -4,7 +4,7 @@ const problems = p => p.evaluate(() => { const t = document.body.innerText, b = 
 for (const m of only) {
   test(`${NAMES[m]}: simulator, every wave, view and tab`, async () => {
     const p = await open(PHONE); await ready(p); if (m) { await p.evaluate(i => document.querySelector(`#sites [data-i="${i}"]`).click(), m); await ready(p); }
-    const n = await p.evaluate(() => document.querySelectorAll('#presets button').length); assert.ok(n >= 6);
+    await p.evaluate(() => document.querySelector('#modes [data-g="0"]').click()); const n = await p.evaluate(() => document.querySelectorAll('#presets button').length); assert.ok(n >= 6);
     for (let i = 0; i < n; i++) { await p.evaluate(j => document.querySelectorAll('#presets button')[j].click(), i); await ready(p); await p.evaluate(() => { T.S.k = 1500; T.dirty = true; }); await p.waitForTimeout(150); assert.deepEqual(await problems(p), [], 'wave ' + i); }
     const v = await p.evaluate(() => document.querySelectorAll('#views button').length); for (let i = 0; i < v; i++) { await p.evaluate(j => document.querySelectorAll('#views button')[j].click(), i); await p.waitForTimeout(120); assert.deepEqual(await problems(p), [], 'view ' + i); }
     for (const b of ['zi', 'zo', 'fol', 'fol', 'crv', 'crv', 'pp', 'pp']) await p.evaluate(j => T.$(j).click(), b); for (const t of ['cam', 'res', 'about', 'wave']) { await p.evaluate(j => document.querySelector(`#tabs [data-t=${j}]`).click(), t); assert.deepEqual(await problems(p), [], 'tab ' + t); }

@@ -8,13 +8,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const exe = process.env.CHROME || ['/opt/pw-browsers/chromium-1243/chrome-linux64/chrome'].find(existsSync); // undefined: the one Playwright installed
 export const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, DESK = { viewport: { width: 1280, height: 720 } };
 let server, browser, url;
-export async function open(opt = PHONE, { html, storage } = {}) {
+export async function open(opt = PHONE, { html, storage, first = false } = {}) {
   if (!browser) browser = await chromium.launch({ executablePath: exe, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   if (!server) { server = createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(pages[q.url] ?? pages['/']); }); await new Promise(f => server.listen(0, '127.0.0.1', f)); url = `http://127.0.0.1:${server.address().port}`; }
   pages['/'] ??= build({ test: true }); if (html) pages['/x'] = html;
   const ctx = await browser.newContext(opt), p = await ctx.newPage(); p.errors = [];
-  p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|Failed to load resource|GL_CLOSE_PATH|software WebGL/i.test(m.text())) p.errors.push(m.text().slice(0, 600)); });
-  await p.route(/fonts\.g/, r => r.abort()); if (storage) await p.addInitScript(s => { for (const k in s) localStorage.setItem(k, s[k]); }, storage);
+  p.on('pageerror', e => p.errors.push(process.env.STACK ? e.stack : e.message)); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|Failed to load resource|GL_CLOSE_PATH|software WebGL/i.test(m.text())) p.errors.push(m.text().slice(0, 600)); });
+  await p.route(/fonts\.g/, r => r.abort()); if (!first) await p.addInitScript(() => { localStorage.setItem('tsunami.tutorial', '1'); localStorage.setItem('tsunami.tips', '1'); }); if (storage) await p.addInitScript(s => { for (const k in s) localStorage.setItem(k, s[k]); }, storage);
   await p.goto(url + (html ? '/x' : '/')); return p;
 }
 const pages = {};
