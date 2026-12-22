@@ -7,7 +7,7 @@ const viewBox = i => { const v = VIEWS[i]; if (i !== 4) return v; const end = v.
 const PAD = 58, MINW = .025, clampN = (v, a, b) => Math.min(b, Math.max(a, v)), full = () => km[n - 1] - km[0];
 const exagOf = c => (Hh - PAD) / (c.hi - c.lo) * (c.b - c.a) * 1000 / W;
 const RK = 1e6 / (2 * 6371000), sagOf = w => RK * w * w / 4; let crv = 0; // metres of drop per km squared, eased when switched
-const curvOn = () => S.curv ?? (S.view === 4 ? false : sagOf(VIEWS[S.view].b - VIEWS[S.view].a) < 1.4 * (VIEWS[S.view].hi - VIEWS[S.view].lo));
+const curvOn = () => S.curv === true; // off until asked: the height is stretched, and the curve would be stretched with it
 const toFree = c => ({ cx: (c.a + c.b) / 2, cy: (c.lo + c.hi) / 2, w: c.b - c.a, ex: exagOf(c) });
 function freeBox() { const f = S.free, half = (Hh - PAD) * f.w * 1000 / W / f.ex / 2; return { a: f.cx - f.w / 2, b: f.cx + f.w / 2, lo: f.cy - half, hi: f.cy + half }; }
 function setFree(ch, jump) {
@@ -21,7 +21,7 @@ function zoomAt(k, px = W / 2, py = PAD + (Hh - PAD) / 2, jump) {
   setFree({ w, cx: X + (f.cx - X) * q, cy: Y + (f.cy - Y) * q, ex: f.ex }, jump);
 }
 function syncZoom() {
-  if (!W || !n) return; const f = S.free || toFree(target()); { const g = sagOf(f.w); $('crv').setAttribute('aria-pressed', curvOn()); $('nC').textContent = `Nesta largura, as pontas ficam ${g < 1 ? nf(g * 100, g < .1 ? 1 : 0) + ' cm' : nf(g, g < 10 ? 1 : 0) + ' m'} abaixo do meio. ${curvOn() ? 'A curva aparece esticada junto com o relevo.' : 'Com a curva desligada, o nível do mar vira uma reta.'}`; } $('Zw').value = 1000 * Math.log(full() / clampN(f.w, MINW, full())) / Math.log(full() / MINW); $('Ze').value = 1000 * Math.log(clampN(f.ex, 1, 6000)) / Math.log(6000);
+  if (!W || !n) return; const f = S.free || toFree(target()); { const g = sagOf(f.w); $('crv').setAttribute('aria-pressed', curvOn()); $('nC').textContent = `Nesta largura, as pontas ficam ${g < 1 ? nf(g * 100, g < .1 ? 1 : 0) + ' cm' : nf(g, g < 10 ? 1 : 0) + ' m'} abaixo do meio. ${curvOn() ? 'A curva aparece exagerada porque a altura também está.' : 'Com a curva desligada, o nível do mar vira uma reta.'}`; } $('Zw').value = 1000 * Math.log(full() / clampN(f.w, MINW, full())) / Math.log(full() / MINW); $('Ze').value = 1000 * Math.log(clampN(f.ex, 1, 6000)) / Math.log(6000);
   $('oW').textContent = f.w < 1 ? nf(f.w * 1000) + ' m' : nf(f.w, f.w < 20 ? 1 : 0) + ' km'; $('oE').textContent = f.ex < 1.05 ? 'escala real' : nf(f.ex, f.ex < 10 ? 1 : 0) + '×'; $('fol').setAttribute('aria-pressed', S.follow);
 }
 // where the leading edge of the water is at frame k, in km

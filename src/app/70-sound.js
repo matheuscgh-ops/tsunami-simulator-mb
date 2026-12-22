@@ -15,10 +15,12 @@ document.addEventListener('visibilitychange', () => { if (snd && sndOn) document
 // how much of the wave is heard, 0 to 1. It starts as a far rumble some kilometres away; roar() is the part that shakes the ground
 const heardWave = () => { const g = waveGap(); return Math.min(1, Math.max(roarV * 1.25, !g || g.d > 9000 ? 0 : .34 * Math.exp(-Math.max(0, g.d) / 2400) * clampN(crestNow() / 6, .25, 1))); };
 const crestNow = () => { const f = frontKm(S.k); return f == null ? 0 : waterTop(f + .3) - lin(f + .3); };
+// wind of the wave where you are, 0 to 1 (1 is hurricane force and beyond)
+const galeNow = (fl, x) => { if (HUM.veh === 'train' && portalKm != null && inTunnel(x)) return 0; const a = fl?.gust || waveAir(x, lin(x) + 2); return clampN(Math.hypot(a.mu ?? a.u, a.mw ?? a.w) / 45, 0, 1); };
 function soundState() {
   const k = clampN(Math.floor(S.k), 0, N - 1), run = HUM.runK != null && S.k >= HUM.runK, gone = HUM.caught != null && S.k >= HUM.caught, x = humanAt(S.k), tr = HUM.veh === 'train', fl = plane() ? FL : null;
   const v = fl ? (fl.ias || fl.v || 0) * 3.6 : tr && HUM.spd && run && !gone ? HUM.spd[k] + (HUM.spd[k + 1] - HUM.spd[k]) * clampN(S.k - k, 0, 1) : 0;
-  return { veh: plane() ? 'plane' : !tr ? 'foot' : isCar() ? 'car' : 'train', kind: tr ? HUM.train : '', v, a: tr && HUM.spd && run && !gone ? (HUM.spd[k + 1] - HUM.spd[k]) / FRAME : 0, max: tr ? TR().max : 200, pace: HUM.pace, moving: run && !gone && !(HUM.endK != null && S.k >= HUM.endK),
+  return { veh: plane() ? 'plane' : !tr ? 'foot' : isCar() ? 'car' : 'train', kind: tr ? HUM.train : fl ? HUM.air : '', gale: galeNow(fl, x), v, a: tr && HUM.spd && run && !gone ? (HUM.spd[k + 1] - HUM.spd[k]) / FRAME : 0, max: tr ? TR().max : 200, pace: HUM.pace, moving: run && !gone && !(HUM.endK != null && S.k >= HUM.endK),
     tunnel: tr && portalKm != null && inTunnel(x), water: heardWave(), surf: Math.exp(Math.min(0, x) * 2.5), rain: !!SKY().rain && !(tr && portalKm != null && inTunnel(x)), thr: fl ? fl.thr : 0, air: !!fl?.air, stall: !!fl?.air && fl.v < (fl.vst || 0) * 1.09, under: !plane() && (run ? gone : HUM.idle != null && S.k >= HUM.idle) };
 }
 function thunder() { if (snd && snd.A.state === 'running') snd.thunder(); }

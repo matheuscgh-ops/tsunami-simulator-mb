@@ -49,6 +49,7 @@ const setHuman = on => { if (on === HUM.on) return; HUM.on = on; S.follow = fals
 $('modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; setHuman(!!+b.dataset.g); scrollTo({ top: 0 }); };
 $('gRate').onclick = e => { if (e.target.closest('button')) { HUM.rate = { 1: 5, 5: 20 }[HUM.rate] || 1; humanUI(); $('gRate').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); } };
 $('gTrain').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!k) return; HUM.train = k; (HUM.pick ??= {})[isCar() ? 'car' : 'train'] = k; if (res) humanGo(); else humanUI(); };
+$('gAir').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!k) return; HUM.air = k; HUM.orbit = S.site ? 0 : AC().orbit; HUM.cmd = AC().cmd[2]; HUM.fm = 'vy'; if (res) humanGo(); else humanUI(); };
 $('gVeh').onclick = e => { const v = e.target.closest('button')?.dataset.w; if (!v) return; if (v === 'car' || v === 'train') { if (HUM.pick == null) HUM.pick = {}; HUM.train = HUM.pick[v] || (v === 'car' ? 'hb20' : 'maglev'); } HUM.veh = v === 'car' ? 'train' : v; if (v !== 'foot') HUM.view = 'pov'; if (res) humanGo(); else humanUI(); };
 $('gWave').onchange = e => { const p = PRESETS[e.target.value]; if (!p) return; usePreset(p); syncUI(); compute(); humanUI(); };
 $('gLead').oninput = e => { HUM.lead = +e.target.value; $('oL').textContent = HUM.lead + ' min'; if (HUM.arr != null) S.k = Math.max(0, HUM.arr - HUM.lead * FPM); dirty = true; };

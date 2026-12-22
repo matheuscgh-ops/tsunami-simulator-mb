@@ -1,5 +1,5 @@
 function loadSite(i) {
-  i0Sea = null; portalKm = null; tubes = []; site = SITES[i]; S.site = i; HUM.orbit = i ? 0 : 900; PROFILE = site.profile; grid = makeGrid(PROFILE); ({ x, z, n } = grid); km = x.map(v => v / 1000); z0 = z.slice(); ({ presets: PRESETS, views: VIEWS, marks: MARKS } = site); cam = null; res = null; HUM.runK = null;
+  i0Sea = null; portalKm = null; tubes = []; site = SITES[i]; S.site = i; HUM.orbit = i ? 0 : AC().orbit; PROFILE = site.profile; grid = makeGrid(PROFILE); ({ x, z, n } = grid); km = x.map(v => v / 1000); z0 = z.slice(); ({ presets: PRESETS, views: VIEWS, marks: MARKS } = site); cam = null; res = null; HUM.runK = null;
   $('ttl').textContent = HUM.on ? 'Fuja da onda' : site.title; $('sites').innerHTML = SITES.map((q, j) => `<button data-i="${j}" aria-pressed="${j === i}">${q.name}</button>`).join('');
   $('lB').textContent = `Nível na praia de ${site.beach}`; $('lS').textContent = site.city; $('nWave').textContent = site.note; $('Qx').max = site.maxQ; S.q.dist = Math.min(S.q.dist, site.maxQ);
   const c = site.cmp; $('cT').textContent = c.title; $('cA').textContent = c.axis; $('cP').textContent = c.text;

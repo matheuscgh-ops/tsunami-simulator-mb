@@ -1,5 +1,5 @@
 // --- human scale: a 1.75 m person who starts at the shoreline
-const HUM = { on: false, view: 'pov', pace: 12, runK: null, pos: null, caught: null, arr: null, latest: null, prevSpeed: 0, dir: 1, yaw: 0, pit: 0, phase: 'menu', lead: 10, mute: false, veh: 'foot', orbit: 900, fm: 'vy', cmd: 500, thr: 1, train: 'maglev', rate: 1, spd: null, idle: null, endK: null }, START = -.003;
+const HUM = { on: false, view: 'pov', pace: 12, runK: null, pos: null, caught: null, arr: null, latest: null, prevSpeed: 0, dir: 1, yaw: 0, pit: 0, phase: 'menu', lead: 10, mute: false, veh: 'foot', orbit: 900, air: 'c150', fm: 'vy', cmd: 500, thr: 1, train: 'maglev', rate: 1, spd: null, idle: null, endK: null }, START = -.003;
 
 const cellOf = q => { let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (km[m] <= q) a = m; else b = m; } return Math.min(a, n - 2); };
 const lin = (q, i = cellOf(q)) => bedAt(i, clampN((q - km[i]) / (km[i + 1] - km[i]), 0, 1));

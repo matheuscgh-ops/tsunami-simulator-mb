@@ -72,14 +72,23 @@ class SoundStage {
     if (brk > .3 && s.v < 30) { const q = this.tone('brake', 'sawtooth', 1900, ['bandpass', 2300, 9]); this.to(q.g, .05 * go, .1); } else if (this.voices.brake) this.to(this.voices.brake.g, 0, .1);
     if (c.joint && s.v > 4) { const vm = s.v / 3.6; if (this.nextJoint < T - .5) this.nextJoint = T + .05; while (this.nextJoint < T + ahead) { for (const d of [0, 2.3, 5.6, 7.9]) { const t = this.nextJoint + d / vm, v = c.jv * (.35 + .5 * Math.min(1, s.v / 70)); this.hit(t, 1500, 1.1, v * .55, .045); this.hit(t, 420, 1.2, v, .07); this.thump(t, 130, 70, v * .5, .08); } this.nextJoint += c.joint / vm; } } else this.nextJoint = 0;
   }
+  // fans whistle, exhausts roar. The airliner is mostly fan; the fighter with afterburner is mostly a low tearing roar that crackles
+  jet(s) {
+    const f22 = s.kind === 'f22', t = s.thr ?? 0, n1 = .24 + .76 * t ** .7, fan = this.tone('eng', 'sawtooth', 300, ['bandpass', 900, 1.2]), whine = this.tone('whine', 'sine', 2000); this.to(fan.o, (f22 ? 210 : 95) + (f22 ? 260 : 205) * n1, .5); this.to(fan.f[0].frequency, 500 + 1300 * n1, .4); this.to(fan.g, (f22 ? .05 : .12) * n1 ** 2, .4); this.to(whine.o, (f22 ? 2300 : 1500) + 2100 * n1, .5); this.to(whine.g, (f22 ? .014 : .026) * (1.15 - .6 * t), .4);
+    const core = this.hiss('mech', this.brown, ['bandpass', 260, .5], ['peaking', 500, .8]); this.to(core.g, (f22 ? 1.25 : .55) * (.12 + .88 * t * t), .3); this.to(core.f[0].frequency, 150 + (f22 ? 330 : 260) * t, .3); const jet = this.hiss('jet', this.white, ['bandpass', 900, .5]); this.to(jet.g, (f22 ? .30 : .15) * (.10 + .90 * t * t), .3); this.to(jet.f[0].frequency, 500 + 1100 * t, .3);
+    if (f22 && t > .8 && Math.random() < .5) this.hit(this.A.currentTime + Math.random() * .05, 300 + 700 * Math.random(), .9, .10 + .16 * Math.random(), .06);
+    const u = s.v / (f22 ? 1100 : 480); this.road(s.air ? 0 : .22 * Math.min(1, s.v / 260), 260 + s.v * .8, .34 * Math.min(1.3, u) ** 1.5, 600 + 1100 * u); const h = this.tone('horn', 'square', 420, ['bandpass', 1300, 1.2]); this.to(h.g, s.stall ? .15 : 0, .03);
+  }
   // four cylinders turning a two-blade propeller: the same note from both, 90 times a second at full power
   plane(s) {
+    if (s.kind === 'a320' || s.kind === 'f22') return this.jet(s);
     const thr = s.thr ?? 0, rpm = 750 + 1950 * thr ** .8 + s.v * .9, u = rpm / 2750, e = this.tone('eng', [4, .55], 12, 2.6, ['peaking', 260, 1], ['lowpass', 1200, .7]); e.f[1].gain.value = 6; this.to(e.o, rpm / 120, .18); this.to(e.g, .07 + .13 * thr, .15); this.to(e.f[2].frequency, 500 + 2300 * thr, .2);
     const p = this.tone('prop', [1, 0], 50, ['highpass', 160], ['lowpass', 1500]); this.to(p.o, rpm / 30, .18); this.to(p.g, .05 + .22 * u * u * thr, .15); const n = this.hiss('mech', this.white, ['bandpass', 1300, .6]); this.to(n.g, .03 + .08 * thr, .2);
     this.road(s.air ? 0 : .22 * Math.min(1, s.v / 90), 240 + s.v, .30 * Math.min(1.4, s.v / 190) ** 1.7, 500 + 3 * s.v); const h = this.tone('horn', 'square', 760, ['bandpass', 1500, 1.6]); this.to(h.g, s.stall ? .16 : 0, .03);
   }
   // the wave: first a low rumble from far away, then the roar, then the hiss of the foam on top of you
-  water({ water, surf, rain }) {
+  water({ water, surf, rain, gale = 0 }) {
+    const w = this.hiss('gale', this.white, ['bandpass', 420, 1.6], ['lowpass', 1800]); this.to(w.g, .55 * gale ** 1.3 * (.75 + .25 * Math.sin(this.A.currentTime * 1.7) * Math.sin(this.A.currentTime * .63)), .4); this.to(w.f[0].frequency, 260 + 620 * gale, .6);
     const a = this.hiss('low', this.brown, ['lowpass', 240]), b = this.hiss('roar', this.brown, ['bandpass', 420, .5]), c = this.hiss('foam', this.white, ['bandpass', 1500, .5]); this.to(a.g, 1.0 * water ** .8, .25); this.to(a.f[0].frequency, 130 + 260 * water, .3); this.to(b.g, 1.7 * water ** 1.05, .25); this.to(b.f[0].frequency, 260 + 520 * water, .3); this.to(c.g, .55 * water ** 2.4 + .11 * surf, .3); this.to(c.f[0].frequency, 900 + 900 * water, .4);
     const r = this.hiss('rain', this.white, ['highpass', 2200], ['lowpass', 9000]); this.to(r.g, rain ? .10 : 0, .4);
   }

@@ -2,6 +2,8 @@
 
 A tsunami simulator and escape game that runs in the browser. Pick a wave, watch it cross real terrain in a vertical cut, then try to outrun it on foot, by car, by train or in a Cessna 150. The interface is in Brazilian Portuguese.
 
+Escape on foot, by car, train or plane (Cessna 150, A320, F-22). The wave also moves the air around it, and houses, trees and turbulence slow it down on land.
+
 Maps: Bertioga to Suzano (Brazil), Ocean Shores to Seattle, Miami Beach to Naples, Venice Beach to Lake Los Angeles, and Osaka through Kyoto and Lake Biwa to Hikone (Japan).
 
 Play it at <https://matheuscgh-ops.github.io/tsunami-simulator-mb/>. The build writes `dist/index.html`: one file, no runtime dependencies.
