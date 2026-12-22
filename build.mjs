@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 const root = dirname(fileURLToPath(import.meta.url)), src = p => rd(join(root, 'src', p), 'utf8');
-export const shader = p => src(p).replace(/^\/\/#include (\S+)$/gm, (_, n) => src(`shaders/${n}.glsl`).trim()).replace(/^\s*\/\/(?!#).*\n/gm, '').trim();
+export const shader = p => src(p).replace(/^\/\/#include (\S+)$/gm, (_, n) => shader(`shaders/${n}.glsl`)).replace(/^\s*\/\/(?!#).*\n/gm, '').trim();
 const expand = t => t.replace(/\{\{(shaders\/[\w-]+\.glsl)\}\}/g, (_, p) => shader(p)).replace(/\{\{(data\/[\w-]+\.json)\}\}/g, (_, p) => src(p).trim());
 export const GFX = ['frame-governor', 'crash-guard', 'shader-store', 'renderer', 'sources'];
 export const appFiles = () => readdirSync(join(root, 'src/app')).filter(f => f.endsWith('.js')).sort();

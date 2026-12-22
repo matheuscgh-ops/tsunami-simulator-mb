@@ -21,12 +21,14 @@ function waterAt(o, q, i, bed, out) {
     d *= 1 - m + m * (dist <= 0 ? 0 : Math.sqrt(Math.min(1, dist / (1.7 * dx)))); }
   out.d = d;
 }
+// a lake above sea level: metres of water under its flat surface, shallow at the shores
+const lakeDepth = q => { const l = site.lake; if (!l || q < l.a || q > l.b) return 0; const u = (l.b - q) / (l.b - l.a), k = Math.min(1, u / .42, (1 - u) / .25); return l.d * k * k * (3 - 2 * k); };
 function drawWater(time, dt) {
   if (!GL || !scene.v || !W || !n) return; const { v, hi, topPad } = scene, w = Math.max(2, Math.round(W)), scale = (Hh - topPad) / (hi - v.lo), qc = (v.a + v.b) / 2, dq = (v.b - v.a) / w, Y = (m, p) => topPad + (hi - m + crv * (v.a + (p + .5) * dq - qc) ** 2) * scale, mpx = (v.b - v.a) * 1000 / w;
   if (cols.w !== w) { data = new Float32Array(w * 12); cols = { w }; for (const k of ['e', 'e2', 'b', 'f', 'u', 'm', 'r', 'rv', 'last', 'th', 'td', 'lk']) cols[k] = new Float32Array(w); }
   const { e, e2, b, f, u, m, r, rv, last: old, th, td, lk } = cols, k0 = Math.min(N, Math.floor(S.k)), k1 = frames && frames.length > (k0 + 1) * n ? k0 + 1 : k0, tk = k1 > k0 ? S.k - k0 : 0, key = [v.a, v.b, v.lo, hi, S.site, crv].join(), moved = cols.key !== key, kz = [z[0], z[n >> 1], z[n - 1]].join();
   if (moved || cols.kz !== kz) { cols.key = key; cols.kz = kz; let i = 0; for (let p = 0; p < w; p++) { const q = v.a + (p + .5) / w * (v.b - v.a); while (i < n - 2 && km[i + 1] < q) i++; b[p] = bedAt(i, Math.min(1, Math.max(0, (q - km[i]) / (km[i + 1] - km[i]))), q, mpx);
-      th[p] = td[p] = 0; for (const [a, c, core, H, h, den, wd] of site.towns) { const ed = Math.min(1, Math.max(0, Math.min(q - a, c - q) / .25)); if (ed > 0) { th[p] = h + (H - h) * Math.exp(-(((q - core) / wd) ** 2)); td[p] = den * ed; } } lk[p] = site.veg ? 1 - (site.veg.find(l => q > l[0] && q <= l[1])?.[2] ?? 0) / site.tree : site.lakes.some(l => q > l[0] && q < l[1]) ? 1 : 0; } }
+      th[p] = td[p] = 0; for (const [a, c, core, H, h, den, wd] of site.towns) { const ed = Math.min(1, Math.max(0, Math.min(q - a, c - q) / .25)); if (ed > 0) { th[p] = h + (H - h) * Math.exp(-(((q - core) / wd) ** 2)); td[p] = den * ed; } } lk[p] = site.veg ? 1 - (site.veg.find(l => q > l[0] && q <= l[1])?.[2] ?? 0) / site.tree : site.lakes.some(l => q > l[0] && q < l[1]) ? 1 : 0; if (site.lake) lk[p] += lakeDepth(q); } }
   const A = {}, B = {}; let i = 0, change = 0; const kf = Math.min(N, k0 + 6), of = frames && frames.length > kf * n ? kf * n : 0;
   for (let p = 0; p < w; p++) {
     const q = v.a + (p + .5) / w * (v.b - v.a); while (i < n - 2 && km[i + 1] < q) i++; f[p] = u[p] = m[p] = 0; let h = 0;

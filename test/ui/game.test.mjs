@@ -1,5 +1,5 @@
 import test, { after } from 'node:test'; import assert from 'node:assert/strict'; import { open, ready, go, start, at, close, PHONE } from './browser.mjs';
-after(close); const NAMES = ['Bertioga', 'Seattle', 'Miami', 'Los Angeles'], only = process.env.MAPS?.split(',').map(Number) ?? [0, 1, 2, 3];
+after(close); const NAMES = ['Bertioga', 'Seattle', 'Miami', 'Los Angeles', 'Osaka'], only = process.env.MAPS?.split(',').map(Number) ?? [0, 1, 2, 3, 4];
 const problems = p => p.evaluate(() => { const t = document.body.innerText, b = ['NaN', 'undefined', 'Infinity', '[object'].filter(w => t.includes(w)); if (document.documentElement.scrollWidth > innerWidth) b.push('width'); const e = T.R3.gl.getError(); if (e) b.push('gl ' + e); return b; });
 for (const m of only) {
   test(`${NAMES[m]}: simulator, every wave, view and tab`, async () => {
