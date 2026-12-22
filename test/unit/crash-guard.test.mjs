@@ -1,0 +1,10 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { load } from '../load.mjs';
+const { CrashGuard } = load(['gfx/crash-guard.js'], 'CrashGuard');
+const store = (d = {}) => ({ d, getItem: k => d[k] ?? null, setItem: (k, v) => { d[k] = v; } });
+test('a crash while preparing starts lighter next time', () => { const s = store(), a = new CrashGuard(s); assert.equal(a.level, 0); a.arm('view:3:1:0'); const b = new CrashGuard(s); assert.equal(b.level, 1); assert.ok(b.recovered); assert.equal(new CrashGuard(s).recovered, false); });
+test('two crashes in a row turn first person off', () => { const s = store(); new CrashGuard(s).arm('view:0:0:0'); new CrashGuard(s).arm('view:0:0:1'); assert.equal(new CrashGuard(s).level, 2); });
+test('a crash in the cut drawing turns WebGL off', () => { const s = store(); new CrashGuard(s).arm('cut'); assert.equal(new CrashGuard(s).level, 3); });
+test('leaving the page normally is not a crash', () => { const s = store(), a = new CrashGuard(s); a.arm('x'); a.release(); const b = new CrashGuard(s); assert.equal(b.level, 0); assert.ok(!b.recovered); });
+test('a good first frame clears the mark', () => { const s = store(), a = new CrashGuard(s); a.arm('x'); a.disarm('x'); assert.equal(new CrashGuard(s).recovered, false); });
+test('the warning expires after a week', () => { const s = store(); let t = 0; const a = new CrashGuard(s, () => t); a.setLevel(1); t = 8 * 864e5; assert.equal(new CrashGuard(s, () => t).level, 0); });
+test('refused or corrupt storage breaks nothing', () => { const bad = { getItem() { throw 1; }, setItem() { throw 1; } }; const g = new CrashGuard(bad); g.arm('x'); g.setLevel(1); assert.equal(new CrashGuard(store({ 'tsunami.gpu': '{oi' })).level, 0); });

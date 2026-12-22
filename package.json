@@ -1,0 +1,17 @@
+{
+  "name": "tsunami-simulator",
+  "version": "1.0.0",
+  "description": "Browser tsunami simulator and escape game over real terrain",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/unit/*.test.mjs test/integration/*.test.mjs",
+    "test:ui": "node --test --test-concurrency=1 test/ui/*.test.mjs",
+    "check": "npm run build && npm test && npm run test:ui"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
