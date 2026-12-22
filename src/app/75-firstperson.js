@@ -92,7 +92,7 @@ function drawPov(time) {
   const eyeZ = eyeOf(x0); let vtop = -1; for (let j = 0; j < M; j++) { const o = j * 4, D = .6 * Math.exp(j / (M - 1) * 12.7), h = shp[o] - shp[o + 1], room = h > .05 ? 1 + shp[o + 2] * 4.2 + Math.max(0, shp[o]) * .2 + (shp[o + M * 4 + 2] > .003 ? 70 : 0) : 1 + shp[o + M * 4 + 1] + (S.site > 1 && D > 110 ? S.site === 4 ? 46 : 18 : 0); vtop = Math.max(vtop, (Math.max(shp[o], shp[o + 1]) + room - eyeZ - 6.727e-8 * D * D) / D); }
   R3.cap = Math.min(1.5, devicePixelRatio || 1); const { g, u, dpr } = R3.begin('view', viewNow(), W, Hh, { array: shp, w: M, h: 2 });
   const run = HUM.runK != null && S.k >= HUM.runK && S.playing && (HUM.caught == null || S.k < HUM.caught), tw = site.streets ? site.streets[0] : site.towns.reduce((a, o) => { const d = t => Math.max(0, t[0] - x0, x0 - t[1]); return d(o) < d(a) ? o : a; });
-  soundTick(time, run && HUM.veh === 'foot');
+  soundTick();
   g.uniform2f(u.R, W, Hh); g.uniform1f(u.t, time); g.uniform1f(u.dpr, dpr); g.uniform1f(u.vtop, vtop + .004); g.uniform1f(u.eye, eyeZ + (run && HUM.veh === 'foot' ? .05 * Math.abs(Math.sin(time * 8)) : 0)); g.uniform1f(u.xp, x0 * 1000); g.uniform1f(u.tA, tw[0] * 1000); g.uniform1f(u.tB, tw[1] * 1000); g.uniform1f(u.tH, tw[3] * .6); const near = roar(), sh = still ? 0 : near * .012; g.uniform1f(u.yaw, HUM.yaw + sh * Math.sin(time * 41)); g.uniform1f(u.pit, PIT() + sh * Math.sin(time * 53)); g.uniform1f(u.dir, HUM.dir);
   { const K = SKY(), D = HUM.dir, tr = HUM.veh === 'train', car = isCar(); g.uniform3f(u.S, K.S[0] * D, K.S[1], K.S[2] * D); g.uniform3fv(u.sunC, K.sun); g.uniform3fv(u.zen, K.zen); g.uniform3fv(u.hor, K.hor); g.uniform3fv(u.amb, K.amb); g.uniform1f(u.cover, K.cover); g.uniform1f(u.rain, K.rain); g.uniform1f(u.night, K.night); g.uniform1f(u.expo, K.ex); { let m = 0; for (let j = 0; j < M; j++) if (shp[j * 4] - shp[j * 4 + 1] > .3 && .6 * Math.exp(j / (M - 1) * 12.7) < 9000) m = Math.max(m, shp[j * 4]); g.uniform1f(u.crest, m); }
     if (K.rain && !still) { if (time > boltAt) { bolt = 1; boltAt = time + 5 + Math.random() * 11; thunder(); } bolt *= Math.random() < .2 ? 1 : .86; if (bolt < .02) bolt = 0; } else bolt = 0; g.uniform1f(u.flash, bolt * .8);
@@ -106,7 +106,7 @@ function drawTunnelGL(time) {
   const q = eyeKm(), tb = tubes.find(t => q > t[0] && q < t[1]) || [q - 1, q + 1], v = HUM.spd ? HUM.spd[clampN(Math.floor(S.k), 0, N)] / 3.6 * (S.playing ? HUM.rate : 0) : 0, near = roar(), sh = still ? 0 : .0006 + near * .010;
   R3.cap = Math.min(1.5, devicePixelRatio || 1); const { g, u: U, dpr } = R3.begin('tunnel', 'tunnel', W, Hh);
   g.uniform2f(U.R, W, Hh); g.uniform1f(U.t, time); g.uniform1f(U.dpr, dpr); g.uniform1f(U.yaw, HUM.yaw + sh * Math.sin(time * 37)); g.uniform1f(U.pit, PIT() + sh * Math.sin(time * 53)); g.uniform1f(U.pos, q * 1000 + 60000); g.uniform1f(U.dir, HUM.dir); g.uniform1f(U.spd, v); g.uniform1f(U.mag, isCar() ? 2 : HUM.train === 'maglev' ? 1 : 0);
-  g.uniform1f(U.end, HUM.dir > 0 ? (tb[1] - q) * 1000 : (q - tb[0]) * 1000); g.uniform1f(U.plug, bore && HUM.dir > 0 && boreAt(bore.L) > 3 ? Math.max(3, (boreFront() - q) * 1000) : 1e6); finish(time, 2); soundTick(time, false);
+  g.uniform1f(U.end, HUM.dir > 0 ? (tb[1] - q) * 1000 : (q - tb[0]) * 1000); g.uniform1f(U.plug, bore && HUM.dir > 0 && boreAt(bore.L) > 3 ? Math.max(3, (boreFront() - q) * 1000) : 1e6); finish(time, 2); soundTick();
 }
 const inBoreView = () => HUM.veh === 'train' && portalKm != null && inTunnel(eyeKm());
 function drawPovText() {

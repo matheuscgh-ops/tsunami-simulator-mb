@@ -12,7 +12,7 @@ function warm(t) {
 function paint(t, dt) {
   const kind = povOn() ? inBoreView() ? 'tunnel' : 'view' : 'cut', calm = HUM.on ? HUM.phase === 'menu' : !S.playing;
   if (calm && t - drawn.t < 30) return; // nothing is moving fast: half the frames are enough
-  const tm = still ? 3 : (t / 1000) % 600; if (kind === 'tunnel') drawTunnelGL(tm); else if (kind === 'view') drawPov(tm); else { drawWater(tm, dt); if (HUM.on) { roar(); soundTick(tm, false); } }
+  const tm = still ? 3 : (t / 1000) % 600; if (kind === 'tunnel') drawTunnelGL(tm); else if (kind === 'view') drawPov(tm); else { drawWater(tm, dt); if (HUM.on) { roar(); soundTick(); } }
   { const ms = t - drawn.t; if (drawn.steady && drawn.kind === kind && (!calm || ms > 55)) R3.pace(kind, ms); } drawn = { t, kind, steady: true };
 }
 function frame(t) {
