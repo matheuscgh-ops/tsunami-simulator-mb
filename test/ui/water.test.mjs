@@ -1,0 +1,12 @@
+import test, { after } from 'node:test'; import assert from 'node:assert/strict'; import { open, ready, go, start, close, PHONE } from './browser.mjs';
+after(close); const wave = async (p, m, w, v = 'foot') => { await go(p, m, v); await p.evaluate(w => { const e = T.$('gWave'); e.value = w; e.dispatchEvent(new Event('change')); }, String(w)); await p.waitForTimeout(150); await ready(p); };
+test('the edge of the water advances without jumps, and the depth at the beach rises little by little', async () => {
+  const p = await open(PHONE); await ready(p);
+  for (const [m, w] of [[0, 0], [0, 1], [1, 1], [2, 1], [4, 0]]) { await wave(p, m, w); const r = await p.evaluate(() => { const a = T.HUM.arr, e = [], d = []; for (let t = -10; t <= 40; t += .5) { e.push(T.edgeAt(a + t / 5).e * -1000); d.push(T.depthAt(a + t / 5, -.02)); } const df = v => v.slice(1).map((x, i) => x - v[i]); const v = df(e), acc = df(v); return { back: Math.min(...v), jerk: Math.max(...acc.map(Math.abs)), step: Math.max(...df(d)) }; });
+    assert.ok(r.back > -.5, `map ${m}: never goes back while it rises (${r.back})`); assert.ok(r.jerk < 1.5, `map ${m}: speed changes smoothly (${r.jerk})`); assert.ok(r.step < 1.1, `map ${m}: ${r.step} m in half a second`); }
+  assert.deepEqual(p.errors, []); await p.context().close(); });
+test('wet feet are not the end: there is time between the first water and the fall, and shallow water lets go', async () => {
+  const p = await open(PHONE); await ready(p);
+  for (const [m, w] of [[0, 0], [0, 1], [2, 1], [4, 0]]) { await wave(p, m, w); const r = await p.evaluate(() => { const o = []; for (const bike of [false, true]) { T.HUM.bike = bike; const pl = bike ? T.bikePlan(T.HUM.arr - 24, 0) : T.runPlan(T.HUM.arr - 12, 8); let first = null; for (let k = T.HUM.arr - 24; k < pl.caught && first == null; k += .1) { const i = Math.floor(k), q = pl.pos[i] + (pl.pos[i + 1] - pl.pos[i]) * (k - i); if (T.wetOver(k, q) > .03) first = k; } o.push(pl.caught == null ? null : (pl.caught - first) * 5); } T.HUM.bike = false; return o; });
+    for (const s of r) assert.ok(s == null || s >= 5, `map ${m}, wave ${w}: ${r} s`); }
+  assert.deepEqual(await p.evaluate(() => [T.balance(1, .3, 1), +T.balance(.5, .2, 2).toFixed(2), T.balance(1, 9, 1) > .6]), [1, .75, true]); assert.equal(await p.evaluate(() => T.paceOf(12)), '5:00'); assert.deepEqual(p.errors, []); await p.context().close(); });

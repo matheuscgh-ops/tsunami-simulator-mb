@@ -22,15 +22,15 @@ const flatSpeed = w => { let a = 0, b = 30; for (let i = 0; i < 30; i++) { const
 function bikeStep(s, watts, slope, dt) { // s: { v, w, spent } ; returns metres gained along the map
   if (s.w <= 0) s.spent = true; else if (s.w > 3000) s.spent = false; const p = s.spent ? Math.min(watts, BIKE.cp * .9) : watts; s.p = p; s.w = clampN(s.w + (BIKE.cp - p) * (p > BIKE.cp ? 1 : .6) * dt, 0, BIKE.w);
   const g = clampN(slope, -BIKE.grade, BIKE.grade), f = Math.min(p * BIKE.eff / Math.max(s.v, 1.2), 320) - (s.v > .05 || p > 0 ? bikeDrag(s.v) : 0) - BIKE.m * 9.81 * g; s.v = clampN(s.v + f / (BIKE.m * 1.02) * dt, p > 40 ? 1.1 : 0, BIKE.vmax); return s.v * dt * Math.min(1, BIKE.grade / Math.max(1e-6, Math.abs(slope))); }
-function bikePlan(k0, watts, q0 = START, v0 = 0, w0 = BIKE.w, spent = false) {
-  const pos = new Float32Array(N + 1).fill(START), v = new Float32Array(N + 1), w = new Float32Array(N + 1).fill(w0), s = { v: v0, w: w0, spent }; let q = q0, caught = null, wall = false;
-  for (let k = k0; k <= N; k++) { pos[k] = q; v[k] = s.v; w[k] = s.w; if (caught == null && wetOver(k, q) > .5) caught = k; if (caught != null) { q = drift(k, q); s.v = 0; continue; }
-    for (let j = 0; j < 5 && !wall; j++) { const d = bikeStep(s, watts, (footZ(q - .03) - footZ(q + .03)) / 60, FRAME / 5), nx = q - d / 1000; if (blocked(nx)) { wall = true; s.v = 0; } else q = nx; } }
-  return { pos, caught, wall, bk: { v, w } };
+function bikePlan(k0, watts, q0 = START, v0 = 0, w0 = BIKE.w, b0 = 1) {
+  const v = new Float32Array(N + 1), w = new Float32Array(N + 1).fill(w0), s = { v: v0, w: w0, spent: false };
+  // under water the wheels and legs push it aside: 500 x area x speed^2. Past the hubs the rider gets off and pushes
+  const pl = journey(k0, q0, b0, (s, q, wt, dt) => { const d = bikeStep(s, watts, (footZ(q - .03) - footZ(q + .03)) / 60, dt); if (wt.d > 0) { const r = s.v - wt.u, A = .05 * wt.d + .12 * Math.max(0, wt.d - .25), k = 500 * A / BIKE.m; s.v = clampN(wt.u + r / (1 + k * Math.abs(r) * dt), 0, BIKE.vmax); if (wt.d > .4) s.v = Math.min(s.v, 1.2 * wt.slow * 2); return Math.min(d / dt, s.v); } return d / dt; }, true, s, (k, s) => { v[k] = s.v; w[k] = s.w; });
+  return { ...pl, bk: { v, w } };
 }
 const blocked = q => q <= km[0] + .05 || q < -.2 && ground(q) < -.5 && !spanAt(q);
-const drift = (k, q) => { const c = cellOf(q), o = k * n, u = fx ? (frames[o + c] > .1 ? fx.vel[o + c] : fx.vel[o + c + 1]) / 80 : 0; return depthAt(k, q) > .3 ? clampN(q + u * FRAME / 1000, km[0], 40) : q; }; // swept along by the current
-const footPlan = (k0, q0, bk) => HUM.bike ? bikePlan(k0, HUM.watts, q0, bk?.v, bk?.w) : runPlan(k0, HUM.pace, q0);
+const footPlan = (k0, q0, bk, b0) => HUM.bike ? bikePlan(k0, HUM.watts, q0, bk?.v, bk?.w, b0) : runPlan(k0, HUM.pace, q0, b0);
+const stayPlan = () => journey(0, START, 1, () => 0, HUM.bike);
 const effort = () => HUM.bike ? HUM.watts : HUM.pace;
 // bridges in the side view, with the rider's own deck
 function drawSpans(X, Y, v, sc) {

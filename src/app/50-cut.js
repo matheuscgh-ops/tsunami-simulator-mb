@@ -33,9 +33,9 @@ function drawWater(time, dt) {
   for (let p = 0; p < w; p++) {
     const q = v.a + (p + .5) / w * (v.b - v.a); while (i < n - 2 && km[i + 1] < q) i++; f[p] = u[p] = m[p] = 0; let h = 0;
     if (frames) { const o0 = k0 * n, o1 = k1 * n; let vel = 0; if (fx) for (let j = 0; j <= 3; j++) { const c = frames[o0 + Math.min(n - 1, i + j)] > .05 ? i + j : frames[o0 + Math.max(0, i - j)] > .05 ? i - j : -1; if (c >= 0 && c < n) { vel = fx.vel[o0 + c] / 80; break; } }
-      const sh = vel * FRAME / 1000; waterAt(o0, q - sh * tk, i, b[p], A); h = A.d; let g = A, og = o0; if (tk > 0) { waterAt(o1, q + sh * (1 - tk), i, b[p], B); h = A.d * (1 - tk) + B.d * tk; if (B.d > 0 && (tk > .5 || !A.d)) { g = B; og = o1; } }
+      const sh = vel * FRAME / 1000; waterAt(o0, q - sh * tk, i, b[p], A); h = A.d; let g = A, og = o0; if (tk > 0) { waterAt(o1, q + sh * (1 - tk), i, b[p], B); h = A.d * (1 - tk) + B.d * tk; if (B.d > 0 && (tk > .5 || !A.d)) { g = B; og = o1; } } if (res) h = tongue(k0 + tk, q, h, stillAt(q, i));
       if (fx && h > 0) { const c = og + g.i, x1 = g.r; f[p] = (fx.foam[c] * (1 - x1) + fx.foam[c + 1] * x1) / 255; u[p] = (fx.vel[c] * (1 - x1) + fx.vel[c + 1] * x1) / 80; m[p] = (fx.mud[c] * (1 - x1) + fx.mud[c + 1] * x1) / 255; }
-      if (of) change += Math.abs(frames[of + i] - frames[o0 + i]); }
+      if (res && h > 0) f[p] = Math.max(f[p], foamAt(k0 + tk, q)); if (of) change += Math.abs(frames[of + i] - frames[o0 + i]); }
     e[p] = b[p] + h;
   }
   act += ((change * scale / w / 6) - act) * .2;

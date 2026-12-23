@@ -18,19 +18,22 @@ const TR = () => FLEET[HUM.train], isCar = () => HUM.veh === 'train' && !!TR().c
 
 // Constant acceleration, then constant power; air drag (more in the tunnel), gravity on the grade, gentle braking into the station
 function trainPlan(k0, q0 = RAIL.from, v0 = 0, halt = false) {
-  const T = TR();   if (portalKm == null) { if (site.flat) { tubes = []; bore = null; portalKm = exitKm = -1e9; } else { findTubes(); boreFlow(); } } const pos = new Float32Array(N + 1).fill(q0), spd = new Float32Array(N + 1), kA = arguments.length > 1 ? k0 : 0; let q = q0, v = v0, caught = null, endK = null;
+  const T = TR();   if (portalKm == null) { if (site.flat) { tubes = []; bore = null; portalKm = exitKm = -1e9; } else { findTubes(); boreFlow(); } } const pos = new Float32Array(N + 1).fill(q0), spd = new Float32Array(N + 1), kA = arguments.length > 1 ? k0 : 0; let q = q0, v = v0, caught = null, endK = null, grip = 1, over = 0; const lim = T.car ? .3 : .6; // water over the deck at which a car floats (Shand and others 2011), and a train leaves the rails
   const surf = (k, p) => { const d = depthAt(k, p); return d > .3 ? lin(p) + d : -1e4; };
   for (let k = kA; k <= N; k++) {
     pos[k] = q; spd[k] = v; const tail = Math.min(0, q + RAIL.len);
-    if (caught == null) { if (tail > portalKm || q <= RAIL.top ? surf(k, q <= RAIL.top ? q : tail) > railZ(tail) + .3 : bore.L[k] > 1 && bore.L[k] >= (portalKm - tail) * 1000) caught = k; }
+    if (caught == null) { const open = tail > portalKm || q <= RAIL.top; over = open ? Math.max(0, surf(k, q <= RAIL.top ? q : tail) - railZ(tail)) : 0; grip = over > lim * .5 ? grip - Math.min(.75, (over / lim - .5) * .5) : Math.min(1, grip + .1); if (open ? grip <= 0 : bore.L[k] > 1 && bore.L[k] >= (portalKm - tail) * 1000) caught = k; }
     if (caught != null || k < k0 || endK != null) continue; if (halt) { const h = .05, b = T.b * (T.car ? 1.5 : 1.25); for (let j = 0; j < FRAME / h && v > 0; j++) { v = Math.max(0, v - b * h); q -= v / 3600 * h; } if (q < RAIL.to + .003) { q = RAIL.to; v = 0; endK = k + 1; } continue; }
-    const dt = T.car ? .05 : .5; for (let j = 0; j < FRAME / dt; j++) { const left = (q - RAIL.to) * 3600, brake = v * v / 2 / T.b >= left - v * dt; const a = brake ? -Math.min(T.b * 1.35, v * v / 2 / Math.max(left, .01)) : Math.min(T.a0, T.p / Math.max(v, 1)) - (T.d0 + T.d2 * (v / 100) ** 2) * (inTunnel(q) && !T.car ? 1.35 : 1) - 35.3 * railGrade(q); v = clampN(v + a * dt, 0, T.max); q -= v / 3600 * dt; if (q <= RAIL.to + .003 || (brake && v < .8)) { q = RAIL.to; v = 0; endK = k + 1; break; } }
+    const dt = T.car ? .05 : .5; for (let j = 0; j < FRAME / dt; j++) { const left = (q - RAIL.to) * 3600, brake = v * v / 2 / T.b >= left - v * dt; const a = brake ? -Math.min(T.b * 1.35, v * v / 2 / Math.max(left, .01)) : Math.min(T.a0, T.p / Math.max(v, 1)) - (T.d0 + T.d2 * (v / 100) ** 2) * (inTunnel(q) && !T.car ? 1.35 : 1) - 35.3 * railGrade(q) - (T.car ? 5 : 1.5) * Math.min(1.5, over / lim); v = clampN(v + a * dt, 0, T.max); q -= v / 3600 * dt; if (q <= RAIL.to + .003 || (brake && v < .8)) { q = RAIL.to; v = 0; endK = k + 1; break; } }
   }
   return { pos, caught, spd, endK };
 }
-const eyeOf = q => HUM.veh === 'plane' ? (FL ? FL.h : lin(q)) + 1.5 : HUM.veh === 'train' ? railZ(q) + (isCar() ? 1.25 : 3.4) : swept() ? lin(q) + 1.62 : footZ(q) + (HUM.bike ? 1.5 : 1.62);
-const swept = () => HUM.on && HUM.phase !== 'menu' && HUM.veh === 'foot' && S.k >= (HUM.runK == null ? HUM.arr ?? 1e9 : HUM.caught ?? 1e9);
-const povOn = () => HUM.on && HUM.view === 'pov' && GL && frames && !swept() && !(plane() && orbiting()) && R3.ready(inBoreView() ? 'tunnel' : viewNow());
+const eyeOf = q => HUM.veh === 'plane' ? (FL ? FL.h : lin(q)) + 1.5 : HUM.veh === 'train' ? railZ(q) + (isCar() ? 1.25 : 3.4) : standing(q);
+const standing = q => { const up = footZ(q) + (HUM.bike ? 1.5 : 1.62) * (HUM.bal ? .82 + .18 * smooth01(balNow() * 1.6) : 1), top = waterTop(q) + .14, u = smooth01(downFor() / FALL); return Math.max(top, up + (Math.max(top, lin(q) + .35) - up) * u); };
+const swept = () => HUM.on && HUM.phase !== 'menu' && HUM.veh === 'foot' && S.k >= (HUM.runK == null ? HUM.idle ?? 1e9 : HUM.caught ?? 1e9);
+const downFor = () => swept() ? (S.k - (HUM.runK == null ? HUM.idle : HUM.caught)) * FRAME : 0; // seconds since you lost your feet
+const FALL = 4; // the first-person view goes down with you before the camera leaves
+const povOn = () => HUM.on && HUM.view === 'pov' && GL && frames && downFor() < FALL && !(plane() && orbiting()) && R3.ready(inBoreView() ? 'tunnel' : viewNow());
 const viewVehicle = () => plane() ? 'plane' : HUM.veh !== 'train' ? 'foot' : isCar() ? 'road' : HUM.train === 'maglev' ? 'maglev' : 'rail';
 const viewKeys = () => { const v = viewVehicle(), l = viewKey(S.site, v, true); return light ? [l] : [viewKey(S.site, v, false), l]; }; // the light picture stands in when the full one does not open
 const viewNow = () => R3.choose(viewKeys());
@@ -38,10 +41,10 @@ const viewNow = () => R3.choose(viewKeys());
 function setPace(p) {
   if (HUM.pace0 == null) HUM.pace0 = effort(); if (HUM.bike) HUM.watts = p; else HUM.pace = p; const kk = S.k, a = Math.floor(kk);
   if (HUM.runK != null && HUM.pos && a < N && (HUM.caught == null || kk < HUM.caught)) {
-    const q = humanAt(kk), old = HUM.bk, st = old && { v: old.v[a] + (old.v[a + 1] - old.v[a]) * (kk - a), w: old.w[a] }, u = HUM.bike ? HUM.pos[a] - HUM.pos[a + 1] : p / 3600 * FRAME, pl = footPlan(a + 1, q - u * (a + 1 - kk), st);
-    pl.pos.set(HUM.pos.subarray(0, a), 0); pl.pos[a] = q + u * (kk - a); HUM.pos = pl.pos; HUM.caught = pl.caught; if (pl.bk) { for (const x of ['v', 'w']) { pl.bk[x].set(old[x].subarray(0, a), 0); } pl.bk.v[a] = st.v; pl.bk.w[a] = st.w; HUM.bk = pl.bk; } }
+    const q = humanAt(kk), old = HUM.bk, st = old && { v: old.v[a] + (old.v[a + 1] - old.v[a]) * (kk - a), w: old.w[a] }, u = HUM.bike || wetOver(kk, q) > .02 ? HUM.pos[a] - HUM.pos[a + 1] : p / 3600 * FRAME, b = balNow(), pl = footPlan(a + 1, q - u * (a + 1 - kk), st, b);
+    pl.pos.set(HUM.pos.subarray(0, a), 0); pl.pos[a] = q + u * (kk - a); pl.bal.set(HUM.bal.subarray(0, a), 0); pl.bal[a] = b; HUM.bal = pl.bal; HUM.pos = pl.pos; HUM.caught = pl.caught; if (pl.bk) { for (const x of ['v', 'w']) { pl.bk[x].set(old[x].subarray(0, a), 0); } pl.bk.v[a] = st.v; pl.bk.w[a] = st.w; HUM.bk = pl.bk; } }
   paceUI(); dirty = true; }
-const paceUI = () => { const b = HUM.bike, p = effort(), el = $('fP'); $('fPl').textContent = b ? 'Potência' : 'Ritmo'; $('fPu').textContent = b ? 'W' : 'km/h'; el.max = b ? BIKE.max : 40; el.step = b ? 20 : 1; el.value = p; $('oFP').textContent = p; el.style.setProperty('--f', p / el.max * 100 + '%'); el.setAttribute('aria-valuetext', b ? `${p} watts, ${nf(flatSpeed(p))} km/h no plano` : p + ' km/h'); };
+const paceUI = () => { const b = HUM.bike, p = effort(), el = $('fP'); $('fPl').textContent = b ? 'Potência' : ''; $('fPl').hidden = !b; el.setAttribute('aria-label', b ? 'Potência' : 'Ritmo'); $('fPu').innerHTML = b ? 'W' : `km/h <b>${paceOf(p)}</b> /km`; el.max = b ? BIKE.max : 40; el.step = b ? 20 : 1; el.value = p; $('oFP').textContent = p; el.style.setProperty('--f', p / el.max * 100 + '%'); el.setAttribute('aria-valuetext', b ? `${p} watts, ${nf(flatSpeed(p))} km/h no plano` : `${p} km/h, ${paceOf(p)} por km`); };
 function setStop(on) {
   const kk = S.k, a = Math.floor(kk); if (HUM.runK == null || !HUM.spd || a >= N - 1 || kk < HUM.runK || (HUM.caught != null && kk >= HUM.caught) || (HUM.endK != null && kk >= HUM.endK)) return;
   const q = humanAt(kk), v = HUM.spd[a] + (HUM.spd[a + 1] - HUM.spd[a]) * (kk - a), u = v / 3600 * FRAME, pl = trainPlan(a + 1, q - u * (a + 1 - kk), v, on); pl.pos.set(HUM.pos.subarray(0, a), 0); pl.spd.set(HUM.spd.subarray(0, a), 0); pl.pos[a] = q + u * (kk - a); pl.spd[a] = v;

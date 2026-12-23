@@ -44,6 +44,7 @@ void main(){
     if(foam>.01){float n=flow(qw,vel,vec2(.42,.60),9.),bub=lace(vec2(p.x*.16,p.y*.18+t*.9)+n*2.);
       vec3 air=mix(vec3(.50,.76,.79),vec3(.70,.60,.47),mud*.8); w=mix(w,air,foam*exp(-dn/(8.+58.*foam))*smoothstep(.34,.68,n)*.85); w+=.20*foam*exp(-dn/(6.+34.*foam))*(1.-smoothstep(.0,.16,bub));
       float cap=foam*exp(-dn/(2.5+10.*foam))*smoothstep(.22,.58,n+.3*(1.-bub)); w=mix(w,vec3(.97,.985,.985)*(.86+.18*n)-vec3(.05,.11,.17)*mud,clamp(cap*1.6,0.,1.));}
+    {float thin=1.-smoothstep(10.,70.,thick); w=mix(w,mix(vec3(.05,.30,.36),vec3(.30,.24,.17),mud*.7)*(.7+.6*tur)+vec3(.55)*foam*exp(-dn/(1.5+.12*thick)),thin*.82);} // a shallow sheet keeps its colour instead of turning white
     w=mix(w,vec3(.90,.99,.98),.80*smoothstep(1.5,.3,d)); c=mix(c,w,smoothstep(0.,1./dpr,p.y-s));
   }
   float km=xm/1000.,sea=max(smoothstep(-.14,-.02,km),smoothstep(1.,4.,bed-y0-crv.x*(km-crv.y)*(km-crv.y))),dry=1.-sea;
