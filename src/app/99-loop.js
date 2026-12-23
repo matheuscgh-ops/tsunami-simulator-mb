@@ -3,11 +3,13 @@ function tick(t) { requestAnimationFrame(tick); try { frame(t); fails = 0; } cat
 let fails = 0, drawn = { t: 0, kind: '', steady: false }, noteEnd = 0;
 const note = (s, ms = 5000) => { const e = $('gpuNote'); if (e.textContent !== s) e.textContent = s; e.hidden = !s; noteEnd = s ? performance.now() + ms : 0; };
 // asks for the programs this map and vehicle will need before they are needed
+// Frente and Trás after the safe mode turned first person off: the player wants it, so try again with the light picture
+function wantView() { if (guard.level < 2) return; light = true; R3.retry(); setGfxUi(); dirty = true; note('A imagem em 3D estava desligada depois de uma queda. Estou tentando de novo, na versão leve.', 6000); }
 function warm(t) {
   R3.update(); const now = R3.ready('cut') ? R3 : null; if (now !== GL) { GL = now; dirty = true; $('gl').style.visibility = GL ? '' : 'hidden'; } if (!GL) return;
-  if (guard.level < 2 && (HUM.on || t > 2500 && R3.store.parallel)) { R3.request(viewNow()); if (HUM.on && HUM.veh === 'train' && !site.flat) R3.request('tunnel'); }
-  const wait = HUM.on && HUM.view === 'pov' && frames && !swept() && guard.level < 2 && !R3.ready(viewNow());
-  if (wait && noteEnd - performance.now() > 500) { /* a longer notice is being read */ } else if (wait) note(R3.failed(viewNow()) ? 'A imagem em primeira pessoa não abriu neste aparelho. O jogo segue de lado.' : 'Preparando a imagem em 3D…', 400); else if (noteEnd && performance.now() > noteEnd) note('');
+  if (guard.level < 2 && (HUM.on || t > 2500 && R3.store.parallel)) { R3.ask(viewKeys()); if (HUM.on && HUM.veh === 'train' && !site.flat) R3.request('tunnel'); }
+  const need = inBoreView() ? 'tunnel' : viewNow(), wait = HUM.on && HUM.view === 'pov' && frames && !swept() && guard.level < 2 && !R3.ready(need);
+  if (wait && noteEnd - performance.now() > 500) { /* a longer notice is being read */ } else if (wait) note(R3.failed(need) ? 'A imagem em primeira pessoa não abriu neste aparelho. O jogo segue de lado.' : 'Preparando a imagem em 3D…', 400); else if (noteEnd && performance.now() > noteEnd) note('');
 }
 function paint(t, dt) {
   const kind = povOn() ? inBoreView() ? 'tunnel' : 'view' : 'cut', calm = HUM.on ? HUM.phase === 'menu' : !S.playing;
@@ -57,15 +59,15 @@ $('gHelp').onclick = () => { tip = 0; tutorial(); }; $('tutF').onclick = () => {
 $('gStop').onclick = () => setStop(!HUM.stop);
 for (const i of ['gChange', 'gQuit', 'gAgain']) $(i).addEventListener('click', () => { if (skyPick === 'auto') skyTurn++; });
 $('gSky').onchange = e => { skyPick = e.target.value; dirty = true; }; const setGfxUi = () => { $('gGfx').value = light ? '0' : '1'; };
-$('gGfx').onchange = e => { light = e.target.value !== '1'; guard.setLevel(light ? 1 : 0); R3.gov.view.reset(); dirty = true; };
+$('gGfx').onchange = e => { light = e.target.value !== '1'; guard.setLevel(light ? 1 : 0); if (!R3.gl) R3.start(); R3.gov.view.reset(); dirty = true; };
 $('fP').oninput = e => setPace(+e.target.value);
 $('hPace').onclick = e => { const p = e.target.closest('button')?.dataset.p; if (!p) return; HUM.pace = +p; if (res) humanGo(); else humanUI(); };
-$('gView').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; if (v === 'side') HUM.view = v; else { HUM.view = 'pov'; HUM.dir = v === 'front' ? -1 : 1; HUM.yaw = 0; } humanUI(); dirty = true; };
+$('gView').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; if (v === 'side') HUM.view = v; else { HUM.view = 'pov'; HUM.dir = v === 'front' ? -1 : 1; HUM.yaw = 0; wantView(); } humanUI(); dirty = true; };
 $('gStart').onclick = $('gAgain').onclick = () => { if (res) { humanGo(true); sound(!HUM.mute); scrollTo({ top: 0 }); try { document.documentElement.requestFullscreen?.()?.catch(() => {}); } catch {} } };
 const leaveFull = () => { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch {} };
 $('gTurn').onclick = () => { HUM.dir *= -1; HUM.yaw = 0; if (HUM.veh !== 'foot') HUM.view = 'pov'; humanUI(); dirty = true; }; $('gSnd').onclick = () => { HUM.mute = !HUM.mute; sound(!HUM.mute); $('gSnd').setAttribute('aria-pressed', !HUM.mute); }; $('gQuit').onclick = $('gChange').onclick = () => { sound(false); leaveFull(); humanGo(); };
 $('hRun').onclick = () => { if (HUM.runK != null || !res) return; if (plane()) { FL = newFlight(-.02); FL.mode = HUM.fm; FL.cmd = HUM.cmd; FL.thr = HUM.thr; HUM.runK = S.k; S.playing = true; humanUI(); return; } const k = Math.floor(S.k), pl = runPlan(k, HUM.pace); HUM.runK = k; HUM.pos = pl.pos; HUM.caught = pl.caught; HUM.spd = pl.spd || null; HUM.endK = pl.endK ?? null; S.playing = true; humanUI(); };
 $('mode').onclick = e => { const m = e.target.closest('button')?.dataset.m; if (!m || m === S.mode) return; S.mode = m; if (m === 'quake' && !S.free) S.view = 4; syncUI(); compute(); };
-function boot(d) { loadSite(SITES[d?.site] ? d.site : 0); setGfxUi(); if (guard.recovered) note(guard.level >= 3 ? 'O navegador fechou da última vez, então usei o desenho simples.' : 'O navegador fechou da última vez, então comecei com a imagem leve. Dá para mudar em Céu e qualidade da imagem.', 12000); if (d && d.H) for (const k of ['speed', 'mode', 'H', 'T', 'q', 'view', 'picked', 'free', 'follow']) if (d[k] != null) S[k] = d[k]; openTab(['cam', 'res', 'about'].includes(d?.tab) ? d.tab : 'wave'); if (d?.game !== false) setHuman(true); syncUI(); compute(); humanUI(); requestAnimationFrame(tick); if (HUM.on && !learned.get('tutorial')) tutorial(); }
+function boot(d) { loadSite(SITES[d?.site] ? d.site : 0); setGfxUi(); if (guard.recovered) note(guard.level >= 3 ? 'O navegador fechou da última vez, então usei o desenho simples.' : guard.level === 2 ? 'O navegador fechou duas vezes, então desliguei a imagem em 3D. Toque em Frente para tentar de novo.' : 'O navegador fechou da última vez, então comecei com a imagem leve. Dá para mudar em Céu e qualidade da imagem.', 12000); if (d && d.H) for (const k of ['speed', 'mode', 'H', 'T', 'q', 'view', 'picked', 'free', 'follow']) if (d[k] != null) S[k] = d[k]; openTab(['cam', 'res', 'about'].includes(d?.tab) ? d.tab : 'wave'); if (d?.game !== false) setHuman(true); syncUI(); compute(); humanUI(); requestAnimationFrame(tick); if (HUM.on && !learned.get('tutorial')) tutorial(); }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ game: HUM.on, tab: S.tab, site: S.site, speed: S.speed, mode: S.mode, H: S.H, T: S.T, q: S.q, view: S.view, picked: S.picked, free: HUM.on ? null : S.free, follow: S.follow })); hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }

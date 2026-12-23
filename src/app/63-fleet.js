@@ -31,7 +31,9 @@ function trainPlan(k0, q0 = RAIL.from, v0 = 0, halt = false) {
 const eyeOf = q => HUM.veh === 'plane' ? (FL ? FL.h : lin(q)) + 1.5 : HUM.veh === 'train' ? railZ(q) + (isCar() ? 1.25 : 3.4) : lin(q) + 1.62;
 const swept = () => HUM.on && HUM.phase !== 'menu' && HUM.veh === 'foot' && S.k >= (HUM.runK == null ? HUM.arr ?? 1e9 : HUM.caught ?? 1e9);
 const povOn = () => HUM.on && HUM.view === 'pov' && GL && frames && !swept() && !(plane() && orbiting()) && R3.ready(inBoreView() ? 'tunnel' : viewNow());
-const viewNow = () => viewKey(S.site, plane() ? 'plane' : HUM.veh !== 'train' ? 'foot' : isCar() ? 'road' : HUM.train === 'maglev' ? 'maglev' : 'rail', light);
+const viewVehicle = () => plane() ? 'plane' : HUM.veh !== 'train' ? 'foot' : isCar() ? 'road' : HUM.train === 'maglev' ? 'maglev' : 'rail';
+const viewKeys = () => { const v = viewVehicle(), l = viewKey(S.site, v, true); return light ? [l] : [viewKey(S.site, v, false), l]; }; // the light picture stands in when the full one does not open
+const viewNow = () => R3.choose(viewKeys());
 function setPace(p) {
   if (HUM.pace0 == null) HUM.pace0 = HUM.pace; HUM.pace = p; const kk = S.k, a = Math.floor(kk);
   if (HUM.runK != null && HUM.pos && a < N && (HUM.caught == null || kk < HUM.caught)) { const q = humanAt(kk), u = p / 3600 * FRAME, pl = runPlan(a + 1, p, q - u * (a + 1 - kk)); pl.pos.set(HUM.pos.subarray(0, a), 0); pl.pos[a] = q + u * (kk - a); HUM.pos = pl.pos; HUM.caught = pl.caught; }

@@ -7,7 +7,7 @@ class ShaderStore {
   request(key, source) {
     if (this.map.has(key)) return this.map.get(key);
     const g = this.gl, p = g.createProgram(), add = (type, src) => { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); g.attachShader(p, s); return s; };
-    const e = { key, state: 'compiling', age: 0, program: p, parts: [add(g.VERTEX_SHADER, ShaderStore.VERTEX), add(g.FRAGMENT_SHADER, source())], u: null, error: '' };
+    const e = { key, state: 'compiling', age: 0, t0: performance.now(), program: p, parts: [add(g.VERTEX_SHADER, ShaderStore.VERTEX), add(g.FRAGMENT_SHADER, source())], u: null, error: '' };
     g.linkProgram(p); g.flush(); this.map.set(key, e); return e;
   }
   /** Moves a program forward; call once per frame. */

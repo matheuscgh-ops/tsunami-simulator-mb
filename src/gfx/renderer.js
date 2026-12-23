@@ -30,14 +30,21 @@ class Renderer {
     this.gl = null; this.lost++; const now = performance.now(), again = now - this.lastLost < 6e4; this.lastLost = now; for (const k in this.gov) this.gov[k].reset(this.gov[k].budget * .4);
     if (again && this.guard.level < 2) this.guard.setLevel(this.guard.level + 1); this.guard.release(); this.onChange('lost');
   }
+  /** The player asked for the full picture again after the safe mode turned it off. */
+  retry() { this.guard.setLevel(1); if (!this.gl) this.start(); }
   /** key: "cut", "post", "tunnel" or "view:map:vehicle:light" */
   request(key) { if (!this.alive || this.store.has(key)) return; this.guard.arm(key); this.store.request(key, () => this.sources(key)); }
   ready(key) { return this.alive && !!this.store.get(key) && !!this.store.get('post') && !!this.store.get('cut'); }
   failed(key) { return this.alive && this.store.map.get(key)?.state === 'failed'; }
+  /** The first of these programs that is ready; if none is, the one worth waiting for. A program that fails or takes over 20 s gives way to the next. */
+  choose(keys) { if (!this.alive) return keys[0]; let best = null; for (const k of keys) { if (this.ready(k)) return k; const e = this.store.map.get(k); if (!best && !(e?.state === 'failed')) best = k; if (!e || e.state === 'compiling' && performance.now() - e.t0 < 2e4) break; } return best ?? keys.at(-1); }
+  /** Asks for the programs of the list, one after the other as the earlier ones let it down. */
+  ask(keys) { for (const k of keys) { this.request(k); const e = this.store?.map.get(k); if (!e || e.state === 'ready' || e.state === 'compiling' && performance.now() - e.t0 < 2e4) return; } }
   /** Once per frame: follow the compilation and learn which programs have drawn safely. */
   update() {
     if (!this.alive) return; const g = this.gl; this.store.pollAll();
-    for (const e of this.store.map.values()) if (e.state === 'failed' && !e.told) { e.told = true; this.guard.disarm(e.key); console.warn('shader', e.key, e.error); this.onChange('failed'); }
+    for (const e of this.store.map.values()) if (e.state === 'ready' && !e.safe) { e.safe = true; this.guard.disarm(e.key); } // compiled without harm; its first drawing is watched on its own
+    else if (e.state === 'failed' && !e.told) { e.told = true; this.guard.disarm(e.key); console.warn('shader', e.key, e.error); this.onChange('failed'); }
     this.fences = this.fences.filter(f => { const s = g.clientWaitSync(f.sync, 0, 0); if (s !== g.ALREADY_SIGNALED && s !== g.CONDITION_SATISFIED) return true; g.deleteSync(f.sync); this.guard.disarm(f.key); return false; });
   }
   texture(kind) {
@@ -47,7 +54,7 @@ class Renderer {
   }
   /** Gets a program ready to draw a w x h area. Upload uniforms with the returned locations, then call finish. */
   begin(kind, key, w, h, data) {
-    const g = this.gl, e = this.store.get(key), gov = this.gov[kind], s = gov.size(w, h, this.cap); this.now = { kind, key, e, gov, s };
+    const g = this.gl, e = this.store.get(key), gov = this.gov[kind], s = gov.size(w, h, this.cap); if (!e.drawn) { e.drawn = true; this.guard.arm(key); } this.now = { kind, key, e, gov, s };
     this.fit(s.w, s.h, w, h); g.useProgram(e.program); g.viewport(0, 0, s.w, s.h); if (e.u.NZ) g.uniform1i(e.u.NZ, 1);
     if (data) { g.bindTexture(g.TEXTURE_2D, this.texture(kind)); const size = data.w + 'x' + data.h, was = this.texSize[kind]; if (was === size) g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, data.w, data.h, g.RGBA, g.FLOAT, data.array); else { g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, data.w, data.h, 0, g.RGBA, g.FLOAT, data.array); this.texSize[kind] = size; } }
     return { g, u: e.u, dpr: s.scale };
