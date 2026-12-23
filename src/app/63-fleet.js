@@ -29,7 +29,7 @@ function trainPlan(k0, q0 = RAIL.from, v0 = 0, halt = false) {
   return { pos, caught, spd, endK };
 }
 const eyeOf = q => HUM.veh === 'plane' ? (FL ? FL.h : lin(q)) + 1.5 : HUM.veh === 'train' ? railZ(q) + (isCar() ? 1.25 : 3.4) : standing(q);
-const standing = q => { const up = footZ(q) + (HUM.bike ? 1.5 : 1.62) * (HUM.bal ? .82 + .18 * smooth01(balNow() * 1.6) : 1), top = waterTop(q) + .14, u = smooth01(downFor() / FALL); return Math.max(top, up + (Math.max(top, lin(q) + .35) - up) * u); };
+const standing = q => { const s = HUM.up?.s, up = (s ? lin(s.q) + s.h : footZ(q)) + (HUM.bike ? 1.5 : 1.62) * (HUM.bal ? .82 + .18 * smooth01(balNow() * 1.6) : 1), top = waterTop(q) + .14, u = smooth01(downFor() / FALL); return Math.max(top, up + (Math.max(top, lin(q) + .35) - up) * u); };
 const swept = () => HUM.on && HUM.phase !== 'menu' && HUM.veh === 'foot' && S.k >= (HUM.runK == null ? HUM.idle ?? 1e9 : HUM.caught ?? 1e9);
 const downFor = () => swept() ? (S.k - (HUM.runK == null ? HUM.idle : HUM.caught)) * FRAME : 0; // seconds since you lost your feet
 const FALL = 4; // the first-person view goes down with you before the camera leaves
@@ -39,7 +39,7 @@ const viewKeys = () => { const v = viewVehicle(), l = viewKey(S.site, v, true); 
 const viewNow = () => R3.choose(viewKeys());
 // a new pace, or new power on the pedals, from this moment on
 function setPace(p) {
-  if (HUM.pace0 == null) HUM.pace0 = effort(); if (HUM.bike) HUM.watts = p; else HUM.pace = p; const kk = S.k, a = Math.floor(kk);
+  if (HUM.up) return;  if (HUM.pace0 == null) HUM.pace0 = effort(); if (HUM.bike) HUM.watts = p; else HUM.pace = p; const kk = S.k, a = Math.floor(kk);
   if (HUM.runK != null && HUM.pos && a < N && (HUM.caught == null || kk < HUM.caught)) {
     const q = humanAt(kk), old = HUM.bk, st = old && { v: old.v[a] + (old.v[a + 1] - old.v[a]) * (kk - a), w: old.w[a] }, u = HUM.bike || wetOver(kk, q) > .02 ? HUM.pos[a] - HUM.pos[a + 1] : p / 3600 * FRAME, b = balNow(), pl = footPlan(a + 1, q - u * (a + 1 - kk), st, b);
     pl.pos.set(HUM.pos.subarray(0, a), 0); pl.pos[a] = q + u * (kk - a); pl.bal.set(HUM.bal.subarray(0, a), 0); pl.bal[a] = b; HUM.bal = pl.bal; HUM.pos = pl.pos; HUM.caught = pl.caught; if (pl.bk) { for (const x of ['v', 'w']) { pl.bk[x].set(old[x].subarray(0, a), 0); } pl.bk.v[a] = st.v; pl.bk.w[a] = st.w; HUM.bk = pl.bk; } }

@@ -16,7 +16,7 @@ const loadOf = (w, v, bike) => (w.d * Math.abs(w.u - v) / WADE.flow + (w.d / WAD
 function balance(b, load, dt) { return load > WADE.safe ? b - Math.min(.3, (load - WADE.safe) / WADE.lose) * dt : Math.min(1, b + dt / WADE.back); }
 // goes through the frames; step(state, q, water, dt) gives the traveller's own speed in m/s. Half-second steps while there is water about
 function journey(k0, q0, b0, step, bike = false, s = {}, log = null) {
-  const pos = new Float32Array(N + 1).fill(q0), bal = new Float32Array(N + 1).fill(b0); let q = q0, b = b0, caught = null, wall = false;
+  const pos = new Float32Array(N + 1).fill(q0), bal = new Float32Array(N + 1).fill(b0); let q = q0, b = b0, caught = s.down ? Math.floor(k0) : null, wall = false;
   for (let k = Math.floor(k0); k <= N; k++) {
     pos[k] = q; bal[k] = b; if (log) log(k, s); if (k === N) break; const E = edgeAt(k), near = caught != null || !E.s || q > E.e - .4 || wetOver(k, q) > 0, m = near ? 10 : bike ? 5 : 1, dt = FRAME / m;
     for (let j = 0; j < m; j++) { const kf = k + j / m; if (near) wadeAt(kf, q); else { wade.d = wade.u = 0; wade.slow = 1; }
