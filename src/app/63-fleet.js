@@ -28,17 +28,20 @@ function trainPlan(k0, q0 = RAIL.from, v0 = 0, halt = false) {
   }
   return { pos, caught, spd, endK };
 }
-const eyeOf = q => HUM.veh === 'plane' ? (FL ? FL.h : lin(q)) + 1.5 : HUM.veh === 'train' ? railZ(q) + (isCar() ? 1.25 : 3.4) : lin(q) + 1.62;
+const eyeOf = q => HUM.veh === 'plane' ? (FL ? FL.h : lin(q)) + 1.5 : HUM.veh === 'train' ? railZ(q) + (isCar() ? 1.25 : 3.4) : swept() ? lin(q) + 1.62 : footZ(q) + (HUM.bike ? 1.5 : 1.62);
 const swept = () => HUM.on && HUM.phase !== 'menu' && HUM.veh === 'foot' && S.k >= (HUM.runK == null ? HUM.arr ?? 1e9 : HUM.caught ?? 1e9);
 const povOn = () => HUM.on && HUM.view === 'pov' && GL && frames && !swept() && !(plane() && orbiting()) && R3.ready(inBoreView() ? 'tunnel' : viewNow());
 const viewVehicle = () => plane() ? 'plane' : HUM.veh !== 'train' ? 'foot' : isCar() ? 'road' : HUM.train === 'maglev' ? 'maglev' : 'rail';
 const viewKeys = () => { const v = viewVehicle(), l = viewKey(S.site, v, true); return light ? [l] : [viewKey(S.site, v, false), l]; }; // the light picture stands in when the full one does not open
 const viewNow = () => R3.choose(viewKeys());
+// a new pace, or new power on the pedals, from this moment on
 function setPace(p) {
-  if (HUM.pace0 == null) HUM.pace0 = HUM.pace; HUM.pace = p; const kk = S.k, a = Math.floor(kk);
-  if (HUM.runK != null && HUM.pos && a < N && (HUM.caught == null || kk < HUM.caught)) { const q = humanAt(kk), u = p / 3600 * FRAME, pl = runPlan(a + 1, p, q - u * (a + 1 - kk)); pl.pos.set(HUM.pos.subarray(0, a), 0); pl.pos[a] = q + u * (kk - a); HUM.pos = pl.pos; HUM.caught = pl.caught; }
+  if (HUM.pace0 == null) HUM.pace0 = effort(); if (HUM.bike) HUM.watts = p; else HUM.pace = p; const kk = S.k, a = Math.floor(kk);
+  if (HUM.runK != null && HUM.pos && a < N && (HUM.caught == null || kk < HUM.caught)) {
+    const q = humanAt(kk), old = HUM.bk, st = old && { v: old.v[a] + (old.v[a + 1] - old.v[a]) * (kk - a), w: old.w[a] }, u = HUM.bike ? HUM.pos[a] - HUM.pos[a + 1] : p / 3600 * FRAME, pl = footPlan(a + 1, q - u * (a + 1 - kk), st);
+    pl.pos.set(HUM.pos.subarray(0, a), 0); pl.pos[a] = q + u * (kk - a); HUM.pos = pl.pos; HUM.caught = pl.caught; if (pl.bk) { for (const x of ['v', 'w']) { pl.bk[x].set(old[x].subarray(0, a), 0); } pl.bk.v[a] = st.v; pl.bk.w[a] = st.w; HUM.bk = pl.bk; } }
   paceUI(); dirty = true; }
-const paceUI = () => { $('fP').value = HUM.pace; $('oFP').textContent = HUM.pace; $('fP').style.setProperty('--f', HUM.pace / 40 * 100 + '%'); $('fP').setAttribute('aria-valuetext', HUM.pace + ' km/h'); };
+const paceUI = () => { const b = HUM.bike, p = effort(), el = $('fP'); $('fPl').textContent = b ? 'Potência' : 'Ritmo'; $('fPu').textContent = b ? 'W' : 'km/h'; el.max = b ? BIKE.max : 40; el.step = b ? 20 : 1; el.value = p; $('oFP').textContent = p; el.style.setProperty('--f', p / el.max * 100 + '%'); el.setAttribute('aria-valuetext', b ? `${p} watts, ${nf(flatSpeed(p))} km/h no plano` : p + ' km/h'); };
 function setStop(on) {
   const kk = S.k, a = Math.floor(kk); if (HUM.runK == null || !HUM.spd || a >= N - 1 || kk < HUM.runK || (HUM.caught != null && kk >= HUM.caught) || (HUM.endK != null && kk >= HUM.endK)) return;
   const q = humanAt(kk), v = HUM.spd[a] + (HUM.spd[a + 1] - HUM.spd[a]) * (kk - a), u = v / 3600 * FRAME, pl = trainPlan(a + 1, q - u * (a + 1 - kk), v, on); pl.pos.set(HUM.pos.subarray(0, a), 0); pl.spd.set(HUM.spd.subarray(0, a), 0); pl.pos[a] = q + u * (kk - a); pl.spd[a] = v;

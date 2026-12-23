@@ -13,7 +13,7 @@ for (const m of only) {
   test(`${NAMES[m]}: game, every vehicle and view`, async () => {
     const p = await open(PHONE); await ready(p); await go(p, m, 'foot');
     const kinds = await p.evaluate(() => Object.entries(T.FLEET).map(([k, t]) => [t.car ? 'car' : 'train', k])), end = {};
-    for (const [veh, k] of [['foot'], ...kinds, ['plane']]) {
+    for (const [veh, k] of [['foot'], ['bike'], ...kinds, ['plane']]) {
       await go(p, m, veh, k); await p.evaluate(() => { const l = T.$('gLead'); l.value = 20; l.dispatchEvent(new Event('input')); }); await start(p); assert.notEqual(await p.evaluate(() => T.HUM.runK), null, 'started ' + (k ?? veh));
       const first = !k || k === 'hb20' || k === 'maglev'; if (first) for (const v of ['front', 'back', 'side']) { await p.evaluate(j => document.querySelector(`#gView [data-v=${j}]`)?.click(), v); await p.waitForTimeout(150); if (v !== 'side') await p.waitForFunction(() => T.povOn(), null, { timeout: 3e4 }); assert.deepEqual(await problems(p), [], `${k ?? veh} ${v}`); }
       if (k && first) { const a = await p.evaluate(async () => { const b = T.$('gStop'), x = b.innerText; b.click(); await new Promise(f => setTimeout(f, 200)); const y = b.innerText; b.click(); return [x, y]; }); assert.notEqual(a[0], a[1], 'stop button'); }

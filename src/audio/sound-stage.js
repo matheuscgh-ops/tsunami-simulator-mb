@@ -36,7 +36,7 @@ class SoundStage {
   update(s, ahead = .15) {
     const id = s.veh + ':' + (s.kind || ''); if (this.seen !== id) { this.hush(true); this.seen = id; }
     this.water(s); this.to(this.under.frequency, s.under ? 320 : 11500, .12); this.to(this.echo.gain, s.tunnel ? .75 : 0, .15);
-    if (s.veh === 'foot') this.foot(s, ahead); else if (s.veh === 'car') this.car(s); else if (s.veh === 'train') this.train(s, ahead); else this.plane(s);
+    if (s.veh === 'foot') this.foot(s, ahead); else if (s.veh === 'bike') this.bike(s, ahead); else if (s.veh === 'car') this.car(s); else if (s.veh === 'train') this.train(s, ahead); else this.plane(s);
     this.last = s;
   }
   // running: two noises per step (heel and toe) and the weight of the body. Faster means more steps, harder steps and heavier breath
@@ -45,8 +45,17 @@ class SoundStage {
     if (!moving || pace < .5 || under) { this.nextStep = 0; return; }
     const gap = 1 / (1.55 + 1.75 * Math.min(1, pace / 18) + .5 * r), walk = pace < 7; if (this.nextStep < T - .2) this.nextStep = T + .03;
     while (this.nextStep < T + ahead) { const t = this.nextStep, v = (walk ? .48 : .70 + .40 * r) * (.85 + .3 * Math.random()), p = this.side = -this.side; this.hit(t, 1700 + 220 * p + 300 * Math.random(), .8, v * .75, walk ? .07 : .055); this.hit(t + (walk ? .10 : .038), 850 + 90 * p, .9, v * .8, .09); this.hit(t, 260, .8, v * 1.3, .10); this.thump(t, 165, 62, v * .75, .10); this.nextStep += gap * (.98 + .04 * Math.random()); }
-    if (this.nextBreath < T - .5) this.nextBreath = T + 1.2; const every = walk ? 3.4 : 2.1 - 1.15 * r;
+    this.breath(walk, r, ahead);
+  }
+  breath(walk, r, ahead) {
+    const T = this.A.currentTime; if (this.nextBreath < T - .5) this.nextBreath = T + 1.2; const every = walk ? 3.4 : 2.1 - 1.15 * r;
     while (this.nextBreath < T + ahead) { const t = this.nextBreath, A = this.A, k = walk ? .025 : .05 + .15 * r; for (const [dt, f, len, a] of [[0, 1900, every * .34, .6], [every * .46, 1050, every * .42, 1]]) { const n = A.createBufferSource(), q = this.filter('bandpass', f, 1.1), g = A.createGain(); n.buffer = this.white; g.gain.setValueAtTime(0.0001, t + dt); g.gain.linearRampToValueAtTime(k * a, t + dt + len * .35); g.gain.linearRampToValueAtTime(0.0001, t + dt + len); n.connect(q).connect(g).connect(this.dry); n.start(t + dt, Math.random(), len + .02); } this.nextBreath += every; }
+  }
+  // bicycle: tyres, wind in the ears, chain while pedalling, the ticking freewheel while coasting, and breath that gives away the effort
+  bike(s, ahead) {
+    const v = s.moving ? s.v : 0, go = v > 1 ? 1 : 0, on = s.watts > 30, u = Math.min(1.4, v / 50); this.road(go * (.05 + .16 * u), 700 + 500 * u, .34 * u ** 1.7, 450 + 700 * u);
+    const h = this.tone('hub', 'sawtooth', 40, ['highpass', 2600], ['peaking', 4200, 2]); this.to(h.o, Math.max(4, v / 3.6 / 2.1 * 24), .04); this.to(h.g, go && !on ? .22 : 0, .03); const c = this.hiss('chain', this.white, ['bandpass', 3400, 3]), T = this.A.currentTime; this.to(c.g, go && on ? .05 + .07 * Math.min(1, s.watts / 500) * (1 + .5 * Math.sin(T * 2 * Math.PI * 3)) : 0, .05);
+    if (go && !s.under) this.breath(false, Math.min(1, s.watts / 520 + .35 * (s.tired || 0)), ahead); else this.nextBreath = 0;
   }
   rpmOf(c, v, a) { let i = c.g.findIndex(g => v < g * .97); if (i < 0) i = c.g.length - 1; if (this.gear > i && v > c.g[i] * .90) i = Math.min(this.gear, c.g.length - 1); const shift = i !== this.gear; this.gear = i; const r = c.red * v / c.g[i], slip = i === 0 && a > .5 ? c.idle + (c.red * .42 - c.idle) * Math.min(1, a / 9) : c.idle; return { rpm: Math.min(c.red, Math.max(slip, r)), shift }; }
   car(s) {

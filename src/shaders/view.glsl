@@ -1,5 +1,5 @@
 precision highp float; uniform sampler2D NZ; uniform sampler2D P; uniform vec2 R; uniform float t,dpr,eye,xp,tA,tB,tH,yaw,pit,dir;
-uniform vec3 S,sunC,zen,hor,amb; uniform float cover,rain,night,flash,dk,Dp,deckEnd,spd,tg,sA,sB,expo,crest,vtop; uniform vec4 T[24]; uniform int nT; out vec4 o;
+uniform vec3 S,sunC,zen,hor,amb; uniform vec4 br; uniform vec3 bz; uniform float cover,rain,night,flash,dk,Dp,deckEnd,spd,tg,sA,sB,expo,crest,vtop; uniform vec4 T[24]; uniform int nT; out vec4 o;
 const float N=160.,D0=.6,LG=12.7; float F;
 float hs(vec2 p){p=mod(p,289.);p=fract(p*vec2(.1234,.4562)+vec2(.13,.71));p+=dot(p,p.yx+45.32);return fract(p.x*p.y*43.7);}
 float ns(vec2 p){vec2 i=floor(p),f=p-i;vec4 h=texelFetch(NZ,ivec2(mod(i,289.)),0);f=f*f*(3.-2.*f);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);} // the four corners of each cell come ready in one texel
@@ -189,6 +189,9 @@ void main(){
       float Dl=7.6/X; x=xp+dir*Dl; if(x<tA-25.&&Dl<260.&&at(Dl,0).y<45.){float z=eye+v*Dl+K2*Dl*Dl-at(Dl,0).y,fw=Dl/F,sag=.55*(1.-pow(2.*fract(x/38.)-1.,2.)); for(int k=0;k<3;k++)c=mix(c,vec3(.012,.013,.016)+amb*.02,clamp(1.-abs(z-(9.6-.38*float(k)-sag))/(fw*.75+.012),0.,1.)*min(1.,.05/fw+.05)*smoothstep(260.,120.,Dl));}}
     for(int k=5;k>=0;k--){float Sx=38.,ix=dir>0.?ceil((xp+1.)/Sx)+float(k):floor((xp-1.)/Sx)-float(k),x=ix*Sx,Dt=(x-xp)*dir; if(x>tA-25.||Dt<1.5||(hit>0.&&Dt>hit*1.02))continue; vec4 ga=at(Dt,0); if(ga.y>45.)continue; float dx=(u*Dt)*dir-7.6,z=eye+v*Dt+K2*Dt*Dt-ga.y,fw=Dt/F; if(z<ga.x-ga.y||z<0.)continue; float al=0.; vec3 tc=L(.44,.40,.35)*(.65+.45*ns(vec2(dx*9.,z)))*(.8+dx*1.6)*li;
       if(z<9.8&&abs(dx)<.15+fw*.35)al=1.; float s=clamp(-dx/3.2,0.,1.),ay=7.4+1.7*(1.-(1.-s)*(1.-s)); if(dx<0.&&dx>-3.2&&abs(z-ay)<.06+fw*.4){al=1.;tc=L(.70,.72,.74)*li;} if(dx<-2.6&&dx>-3.7&&abs(z-9.08)<.10+fw*.3){al=1.;tc=mix(L(.82,.84,.85)*li,vec3(3.,2.1,1.1),night);} if(abs(dx)<.9&&abs(z-9.5)<.07+fw*.2)al=1.; if(al>0.)c=haze(tc,fc,Dt*far); c+=night*vec3(1.,.68,.34)*.5*exp(-length(vec2(dx+3.15,z-9.0))*1.3);}}
+#endif
+#if VEH==0&&BRG
+//#include footbridge
 #endif
   // ---- the deck you travel on: road or rails, shaded like everything else
   float base=-dk,Dd=1e6; {float q=v*v-4.*K2*dk; if(v<0.&&q>0.)Dd=2.*dk/(-v+sqrt(q));} vec3 dli=sunC*max(S.y,.05)+amb;
