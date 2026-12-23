@@ -2,7 +2,7 @@
 
 A tsunami simulator and escape game that runs in the browser. Pick a wave, watch it cross real terrain in a vertical cut, then try to outrun it on foot, by car, by train or in a Cessna 150. The interface is in Brazilian Portuguese.
 
-Escape on foot, by road bicycle, car, train or plane (Cessna 150, A320, F-22). On foot, by bicycle or by car you can climb evacuation towers, concrete buildings and (at your own risk) phone towers. The wave also moves the air around it, and houses, trees and turbulence slow it down on land.
+Escape on foot, by road bicycle, car, train or plane (Cessna 150, A320, F-22). On foot, by bicycle or by car you can climb evacuation towers, concrete buildings and (at your own risk) phone towers. Buildings open up in a cutaway: stairs level by level, lifts above five floors, and real skyscrapers. When the water catches you, a small rigid-body scene takes over. The wave also moves the air around it, and houses, trees and turbulence slow it down on land.
 
 Maps: Bertioga to Suzano (Brazil), Ocean Shores to Seattle, Miami Beach to Naples, Venice Beach to Lake Los Angeles, and Osaka through Kyoto and Lake Biwa to Hikone (Japan).
 
