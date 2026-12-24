@@ -8,7 +8,7 @@ int plot(float x){return int(mod(floor(max(0.,-x)/250.+.5),160.));}
 float useAt(float D,vec2 q){float a=abs(q.x);return pick(texelFetch(P,ivec2(plot(q.y),q.x<0.?5:6),0),a*(.78+.44*ns(q*.004+5.)));}
 float lateral(float g0,vec4 h,float a){a=max(0.,a-15.);return a<75.?mix(g0,h.x,a/75.*(a/75.)*(3.-a/37.5)):a<335.?mix(h.x,h.y,(a-75.)/260.):a<1085.?mix(h.y,h.z,(a-335.)/750.):mix(h.z,h.w,min(1.,(a-1085.)/1900.));}
 float tops(float k,vec2 q,float D,float dens){if(k==0.||k==3.||k==4.)return 0.;float s=smoothstep(110.,300.,D)*smoothstep(16.,34.,abs(q.x));
-  if(k==1.)return s*(17.+15.*ns(q*.06)+9.*ns(q*.19));if(k==2.)return s*22.*smoothstep(.56,.70,ns(q*.013+3.))*(.5+.6*ns(q*.12));
+  if(k==1.)return s*(17.+15.*ns(q*.06)+9.*ns(q*.19))*(MAP==1?1.-.60*smoothstep(-15500.,-8500.,q.y):1.);if(k==2.)return s*22.*smoothstep(.56,.70,ns(q*.013+3.))*(.5+.6*ns(q*.12));
   float b=smoothstep(500.,900.,D);return s*(k==5.?(4.+9.*ns(q*.05)*step(.45,ns(q*.031+8.)))*b+15.*smoothstep(.62,.74,ns(q*.024+2.))*(1.-dens):b*(5.+(6.+(MAP==4?64.:40.)*dens*dens)*smoothstep(.45,.85,ns(q*.03+9.))));}
 // ground (y) and water (x) at a distance D and to the side; X positive on the left going inland. fine: with the tops of trees and roofs
 vec4 cellR(int i,float D,float X,float x,bool fine){vec4 q=texelFetch(P,ivec2(i,0),0),lv=texelFetch(P,ivec2(i,2),0);float a=abs(X),g=lateral(q.y,texelFetch(P,ivec2(i,X<0.?3:4),0),a);
@@ -18,6 +18,21 @@ float bio(float x){float k=texelFetch(P,ivec2(plot(x),5),0).x;return k==1.?10.:k
 float gw=0.; bool lots(float b){return false;} float canopy(vec2 q,float D){return 0.;}
 bool wood(float D,vec2 q); float woodF(float D,vec2 q){float k=useAt(D,q);float a=ns(vec2(sign(q.x)*7.,q.y*.0031)+4.),b=ns(vec2(sign(q.x)*3.,q.y*.021)+9.);float c=a*.75+b*.25;return k==1.?c-.22:k==2.?c-.62:k==4.?b-.72:k==5.?c-.74:-1.;}
 bool wood(float D,vec2 q){return woodF(D,q)>0.;}
+#if MAP==1
+// the first 15 km from the beach look like Ocean City and Ocean Shores in winter: low spruce and pine, bare alder, shrubs up to the verge, grey sand and a ditch of brown water beside the asphalt
+float shore(float x){return smoothstep(-15500.,-8500.,x);}
+float deep(float x){return smoothstep(-300.,-900.,x);} // past the dunes: moss and ferns by the road and a wall of taller spruce
+int shrub(float r,bool front,float x){float k=deep(x);return front?(r<mix(.32,.16,k)?12:r<mix(.56,.34,k)?13:r<mix(.76,.58,k)?11:r<.92?10:14):(r<mix(.34,.52,k)?10:r<.66?14:r<.90?11:12);}
+vec2 size(int k,vec4 h,float x){float H=k==10?(5.5+7.5*h.y)*(1.+.45*deep(x)):k==14?6.+6.*h.y:k==11?4.5+4.5*h.y:k==12?2.3+2.6*h.y:1.6+1.5*h.y;return vec2(H,k==10?min(4.4,.38*H):k==14?2.7:k==11?3.2:k==12?2.5+1.1*h.x:1.7+.8*h.x);}
+vec3 verge(vec3 c,float X,float x,float D,float gr,out float w){w=0.;float k=shore(x);if(k<=0.||D>1800.||x>-70.)return c;float s=sign(X),a=X<0.?-X-(roff>1.?1.9:4.7):X-roff-6.9;
+  vec3 lawn=mix(L(.52,.46,.26),L(.37,.39,.19),ns(vec2(X,x)*.4+9.))*(.45+.75*gr);lawn=mix(lawn,L(.58,.42,.23)*(.5+.6*gr),.5*smoothstep(.5,.75,fb2(vec2(X,x)*.16)));
+  if(a<0.)return X>1.9&&X<roff-4.7?mix(c,lawn,k):c;
+  float wob=.55*ns(vec2(x*.21,s*5.))+.2*ns(vec2(x*1.1,s)),in1=deep(x),on=smoothstep(.44+.16*in1,.54+.16*in1,ns(vec2(x*.0085,s*7.+3.))),dc=2.1+wob,hw=.70+.40*ns(vec2(x*.13,s*3.+20.)),e=abs(a-dc),wt=on*(1.-smoothstep(hw-.10,hw+.08,e));
+  vec3 gv=mix(L(.50,.46,.41),L(.31,.30,.30),ns(vec2(X*1.3,x*.4)))*(.62+.55*gr),ta=mix(L(.76,.65,.42),L(.48,.45,.24),ns(vec2(X*.6,x*.25)+4.))*(.45+.8*gr);
+  vec3 moss=mix(L(.45,.45,.19),L(.36,.38,.19),ns(vec2(X,x)*.9))*(.45+.7*gr);ta=mix(ta,mix(L(.40,.27,.19),ta,ns(vec2(X*.5,x*.3)+40.)),in1);vec3 o=mix(gv,mix(mix(lawn,moss,in1),ta,smoothstep(1.5,4.5,a)),smoothstep(.55,.95,a-wob+.9*in1));o*=1.-.55*on*smoothstep(.55,.05,abs(e-hw));
+  vec2 q=vec2(a*2.6,x*.55);q+=1.6*vec2(ns(q*.8+t*.05),ns(q*.8+31.));float fm=smoothstep(.60,.70,ns(q*vec2(2.4,1.)))*step(.45,ns(vec2(x*.06,s*9.)))*smoothstep(60.,15.,D);
+  o=mix(o,mix(L(.27,.16,.08),L(.86,.80,.68),fm),wt);w=wt*(1.-.85*fm)*k;return mix(c,o,k*(1.-smoothstep(9.,18.,a)));}
+#endif
 vec3 seam(vec3 a,vec3 b,float e){return mix(a,b,clamp(e,0.,1.));}
 // lots: depth and width; streets: BX apart along the way and BY across it, two rows of lots back to back between them
 #if MAP==4
@@ -51,7 +66,7 @@ const vec4 HB[16]=vec4[16](vec4(0.,2.4,2.3,1.),vec4(0.,2.2,2.3,69.),vec4(2.4,1.6
   vec4(5.4,2.9,2.6,2.),vec4(4.0,3.0,2.8,2.),vec4(-3.8,3.0,2.8,66.),vec4(4.2,3.1,2.8,10.),vec4(0.,2.8,2.6,18.),vec4(-5.,2.9,2.6,34.),vec4(3.4,3.0,2.8,75.),vec4(-3.4,2.8,2.7,18.));
 int model(vec2 c,float kind,float dn){float r=hs(c+31.);return kind<.5?int(r*8.):kind<1.5?8+int(r*8.):r<.55?int(hs(c+33.)*8.):8+int(hs(c+33.)*8.);}
 vec3 paint(vec2 c,float kind){float r=hs(c+15.),k=hs(c+19.);return kind<.5||kind>1.5?(r<.22?mix(L(.90,.89,.84),L(.84,.82,.74),k):r<.40?mix(L(.52,.62,.66),L(.40,.50,.58),k):r<.56?mix(L(.58,.62,.50),L(.44,.50,.40),k):r<.70?mix(L(.72,.62,.44),L(.80,.74,.56),k):r<.84?mix(L(.56,.30,.24),L(.46,.26,.22),k):L(.50,.42,.36)):(r<.34?mix(L(.72,.70,.65),L(.62,.62,.60),k):r<.58?mix(L(.60,.56,.48),L(.50,.47,.42),k):r<.76?mix(L(.48,.54,.58),L(.38,.43,.48),k):r<.90?mix(L(.54,.56,.46),L(.64,.62,.52),k):L(.86,.85,.82));}
-vec3 slate(vec2 c){float r=hs(c+5.),k=hs(c+9.);return r<.62?mix(L(.25,.26,.28),L(.40,.40,.41),k):r<.82?mix(L(.34,.28,.24),L(.45,.38,.32),k):r<.93?L(.30,.37,.28):L(.55,.57,.60);}
+vec3 slate(vec2 c){float r=hs(c+5.),k=hs(c+9.);return r<.62?mix(L(.25,.26,.28),L(.40,.40,.41),k):r<.82?mix(L(.34,.28,.24),L(.45,.38,.32),k):r<.93?k<.5?L(.20,.38,.30):L(.30,.37,.28):k<.5?L(.24,.42,.64):L(.55,.57,.60);}
 #endif
 #if MAP==4
 // twenty houses of Kansai. 0 to 7: old ones, dark tiles and dark boards; 8 to 15: today's boxes with a balcony; 16 to 19: small flats and shops with a home above
@@ -134,7 +149,11 @@ bool rfield(float K2,vec3 d,float lim,out vec3 tc,out float Dt){float D=max(.8,s
       float cross1=abs(fract(c.y/BY+.5)-.5)*BY,occ=hs(ci+17.); if(!hw&&cross1>(MAP==4?7.:12.)&&(MAP==1||length(c-vec2(-469.,-51290.))>40.&&length(c-vec2(252.,-52425.))>34.)&&occ<(MAP==4?.93:k<5.5?.90:.80)){float Dc=clamp((c.y-xp)*dir,1.,1200.); vec4 cg=cellR(near(Dc),Dc,c.x,c.y,false); float dn=at(Dc,1).y; if(cg.x-cg.y<9.){float gy=cg.y,vk=v+K2*Dc; vec3 ro=vec3(uo*dir-c.x,eye-gy,xp-c.y),rd=vec3(us*dir,vk,dir); float kind=at(Dc,2).w,w=cg.x-cg.y>.05?cg.x-cg.y:-9.; bool big=k>5.5||hs(ci+18.)<(MAP==4?dn*.9-.16:dn*.55-.12); if(big?tall(ro,rd,ci,sd,kind,dn,w,k,d,Dt,q):home(ro,rd,ci,sd,kind,dn,w,d,Dt,q)){tc=q;got=true;}}}
       // a tree or two in the yard
       float a=hs(ci+11.); if(MAP==1&&a<(k<5.5?.62:.18)){float a2=hs(ci+23.); vec2 e=vec2(c.x-sd*(13.+3.*a2),(ci.y+(a<.3?.06:.94))*cs.y)-o2; float Dc=dot(e,r)/rl2; if(Dc>1.&&Dc<Dt&&abs(e.x)>15.&&!(e.x>0.&&e.x<roff+13.)){vec4 cg=cellR(near(Dc),Dc,e.x,e.y+xp,false); float dy=-(e.x*r.y-e.y*r.x)/sqrt(rl2),z=eye+(v+K2*Dc)*Dc-cg.y; bool fir=a2>.45; float H=fir?13.+13.*a2:5.+5.*a2,R=fir?2.6:2.4+1.6*a2; if(z>max(0.,cg.x-cg.y)&&abs(dy)<R*1.65&&plant(fir?8:0,dy,z,H,R,vec4(a,a2,fract(a*7.3+a2),fract(a2*9.1+a)),Dc/F,d,q)){Dt=Dc;tc=q*1.4;got=true;}}}}
-    else{vec4 h=rnd4(ci); vec2 c=(ci+.5)*cs+(h.xy-.5)*cs*.6; bool grow=grow1>.05&&(k==1.?h.z<.92:ns(c*.013+3.)>.56&&h.z<.85); if(grow&&abs(c.x)>roff*step(0.,c.x)+17.){vec2 e=c-o2; float Dc=dot(e,r)/rl2; if(Dc>1.&&Dc<Dt){vec4 cg=cellR(near(Dc),Dc,c.x,c.y,false); float dy=-(e.x*r.y-e.y*r.x)/sqrt(rl2),z=eye+(v+K2*Dc)*Dc-cg.y; bool fir=h.w>(MAP==4?.52:k==1.?.16:.5),bam=MAP==4&&ns(c*.017+30.)>.62; float H=MAP==4?(bam?11.+4.*h.y:fir?15.+8.*h.y:8.+6.*h.y):fir?22.+17.*h.y:9.+8.*h.y,R=bam?2.6:fir?(MAP==4?2.7:3.4):3.8; H*=mix(.35,1.,grow1);R*=mix(.5,1.,grow1); if(z>max(0.,cg.x-cg.y)&&z<H*1.1&&abs(dy)<R*1.65&&plant(bam?9:fir?8:0,dy,z,H,R,vec4(h.x,h.y,fract(h.z*13.7),.9),Dc/F,d,q)){Dt=Dc;tc=q*1.5;got=true;}}}}
+    else{vec4 h=rnd4(ci); vec2 c=(ci+.5)*cs+(h.xy-.5)*cs*.6; bool grow=grow1>.05&&(k==1.?h.z<.92:ns(c*.013+3.)>.56&&h.z<.85); if(grow&&abs(c.x)>roff*step(0.,c.x)+17.){vec2 e=c-o2; float Dc=dot(e,r)/rl2; if(Dc>1.&&Dc<Dt){vec4 cg=cellR(near(Dc),Dc,c.x,c.y,false); float dy=-(e.x*r.y-e.y*r.x)/sqrt(rl2),z=eye+(v+K2*Dc)*Dc-cg.y; bool fir=h.w>(MAP==4?.52:k==1.?.16:.5),bam=MAP==4&&ns(c*.017+30.)>.62; float H=MAP==4?(bam?11.+4.*h.y:fir?15.+8.*h.y:8.+6.*h.y):fir?22.+17.*h.y:9.+8.*h.y,R=bam?2.6:fir?(MAP==4?2.7:3.4):3.8; H*=mix(.35,1.,grow1);R*=mix(.5,1.,grow1); int pk=bam?9:fir?8:0;
+#if MAP==1
+        if(shore(c.y)>hs(ci+205.)){pk=shrub(hs(ci+211.),c.x>0.?c.x<roff+26.:c.x>-24.,c.y);vec2 hr=size(pk,h,c.y);H=hr.x*mix(.35,1.,grow1);R=hr.y*mix(.5,1.,grow1);}
+#endif
+        if(z>max(0.,cg.x-cg.y)&&z<H*1.1&&abs(dy)<R*1.65&&plant(pk,dy,z,H,R,vec4(h.x,h.y,fract(h.z*13.7),.9),Dc/F,d,q)){Dt=Dc;tc=q*1.5;got=true;}}}}
     D=De;}
   return Dt<lim;}
 // the mountains far away: one flat band whose height comes from the real relief in every direction, with snow on what is high

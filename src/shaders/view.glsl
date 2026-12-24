@@ -107,7 +107,11 @@ void main(){
       float surf=(1.-face)*smoothstep(-6.,2.,x)*(1.-smoothstep(45.,110.,x))*(1.-smoothstep(.2,.7,mud)),ph=fract(x/19.+t*.085+.35*ns(vec2(Y*.05,2.))),ln=smoothstep(.0,.05,ph)*(1.-smoothstep(.05,.34,ph))*smoothstep(.28,.62,ns(vec2(Y*.10,floor(x/19.+t*.085)*7.)))+.35*smoothstep(.55,.8,ns(vec2(Y*1.3,D*1.3+t*.5)))*(1.-smoothstep(4.,16.,x)); w3=mix(w3,fo*1.15,clamp(surf*ln*1.2,0.,.92));
       float dirt=(1.-face)*smoothstep(.25,.6,mud)*step(x,40.); vec2 dq=vec2(Y*.55+.2*sin(t*.6),D*.75+t*.5),dc=floor(dq),df=abs(fract(dq)-.5); float an=hs(dc); w3=mix(w3,mix(L(.20,.13,.08),L(.55,.45,.33),hs(dc+4.))*(sunC*max(S.y,.2)+amb),dirt*step(.80,an)*step(df.x,.42*hs(dc+8.)+.06)*step(df.y,.16));
       w3+=beam(vec2(u,v),D)*.10;
-    }else{float fw=D/F,wet=smoothstep(-26.,-4.,x+3.*ns(vec2(Y*.12,1.))),gr=ns(vec2(Y,D*dir+xp)*9.)*.5+ns(vec2(Y,x)*2.1)*.5; float rip=sin(x*5.+3.*ns(vec2(Y*.6,x*.4)))*.5+.5; vec3 sand=mix(L(.86,.77,.61),L(.58,.50,.40),wet)*(.80+.28*gr+.14*rip*smoothstep(.06,.01,fw)*(1.-wet)); if(plc>3.5){float jt=min(abs(fract(x/6.)-.5),abs(fract(Y/6.)-.5))*0.+min(.5-abs(fract(x/6.)-.5),.5-abs(fract(Y/6.)-.5))*6.; sand=L(.62,.62,.60)*(.76+.26*gr)*(1.-.45*smoothstep(.05+fw,.0,jt))*(1.-.30*wet);} sand*=1.-.30*smoothstep(.60,.72,ns(vec2(Y*1.1,x*1.4)))*(1.-wet)*smoothstep(60.,20.,D);
+    }else{float fw=D/F,wet=smoothstep(-26.,-4.,x+3.*ns(vec2(Y*.12,1.))),gr=ns(vec2(Y,D*dir+xp)*9.)*.5+ns(vec2(Y,x)*2.1)*.5; float rip=sin(x*5.+3.*ns(vec2(Y*.6,x*.4)))*.5+.5; vec3 sand=mix(L(.86,.77,.61),L(.58,.50,.40),wet)*(.80+.28*gr+.14*rip*smoothstep(.06,.01,fw)*(1.-wet)); if(plc>3.5){float jt=min(abs(fract(x/6.)-.5),abs(fract(Y/6.)-.5))*0.+min(.5-abs(fract(x/6.)-.5),.5-abs(fract(Y/6.)-.5))*6.; sand=L(.62,.62,.60)*(.76+.26*gr)*(1.-.45*smoothstep(.05+fw,.0,jt))*(1.-.30*wet);}
+#if MAP==1
+      sand=mix(L(.60,.55,.47),L(.34,.32,.30),wet)*(.74+.30*gr+.12*rip*smoothstep(.06,.01,fw)*(1.-wet)); {vec2 fq2=vec2(Y*.22,x*.30);fq2+=1.4*vec2(ns(fq2*.7),ns(fq2*.7+17.)); sand=mix(sand,L(.84,.80,.72)*(.75+.3*gr),smoothstep(.56,.70,ns(fq2)+.16*(ns(vec2(Y,x)*3.)-.5))*wet*smoothstep(4.,-6.,x)*.75);} // grey sand of the Washington coast, with the foam the storm leaves
+#endif
+      sand*=1.-.30*smoothstep(.60,.72,ns(vec2(Y*1.1,x*1.4)))*(1.-wet)*smoothstep(60.,20.,D);
       vec3 land=mix(L(.29,.33,.18),L(.21,.27,.15),conif)*(.38+.55*gr+.50*fb2(vec2(Y,x)*.35)+.35*(ns(vec2(Y,x)*6.)-.5)); land=mix(land,L(.45,.42,.22)*(.6+.6*gr),.45*smoothstep(.55,.75,fb2(vec2(Y,x)*.07+4.)));
       if(plc>1.5||REAL==1)land=gcol(vec2(Y*dir,x),D,gr); float gw0=plc>1.5?gw:0.; if(x<=tA&&conif<.5&&a.y>45.&&plc<1.5){float tr=abs(Y)+.9*(ns(vec2(x*.12,3.))-.5); vec3 cl=L(.52,.41,.31)*(.65+.5*gr); cl*=1.-.35*smoothstep(.25,.0,abs(abs(tr)-1.1)-.15)*(.5+ns(vec2(Y*3.,x*1.1))); land=mix(land,cl,1.-smoothstep(1.9,2.9,tr));}
       float rsh=0.; vec3 asph=L(.36,.36,.37)*(.78+.22*fb2(vec2(Y*.8,x*.05))+.26*(ns(vec2(Y,x)*26.)-.5)*smoothstep(.05,.008,fw));
@@ -135,14 +139,25 @@ void main(){
         float ed=max(X-e.y,e.x-X); vec3 vg=mix(L(.45,.44,.20),L(.31,.38,.15),ns(vec2(Y,x)*.5))*(.35+.75*gr+.35*ns(vec2(Y*7.,x*7.)));vg=mix(vg,L(.42,.29,.18)*(.6+.6*gr),mix(.25*step(.6,ns(vec2(Y*1.7,x*1.7))),1.-smoothstep(.3,1.2,ed),conif)*.8); vg=mix(vg,L(.07,.09,.05),smoothstep(3.,6.,ed-3.*conif)*.85);
         if(conif<.5)vg=mix(vg,L(.60,.58,.53)*(.7+.35*gr),step(X,e.x)*step(e.x-.5,X)); if(plc>1.5){vg=land;rsh*=bio(x)==3.||bio(x)==1.?.6:0.;} float near=1.-smoothstep(9.,16.,abs(X)); w3=mix(w3,vg,near*smoothstep(tA,tA-25.,rx)*smoothstep(3000.,600.,D)); asph=rd; w3=mix(w3,rd,on*smoothstep(tA,tA-6.,rx)*(plc>1.5||conif>.5?1.:smoothstep(45.,38.,a.y))); rsh*=near;}
 #if REAL==1
-      if(roff>1.&&roff<14.&&x<-62.&&abs(X)<2.6){vec3 tr=L(.43,.42,.41)*(.78+.20*fb2(vec2(X*.8,x*.07))+.3*(ns(vec2(X,x)*24.)-.5)*smoothstep(.05,.008,fw)); tr=mix(tr,L(.92,.74,.25),(1.-smoothstep(.05,.08+fw*.4,abs(X)))*step(fract(x/7.),.36)*min(1.,.1/(fw+.02))); tr=mix(tr,L(.90,.90,.87),(1.-smoothstep(.04,.07+fw*.4,abs(abs(X)-1.62)))*min(1.,.1/(fw+.02))); w3=mix(w3,tr,1.-smoothstep(1.75,1.9+fw,abs(X)));} // the path for bicycles and walkers
+      if(roff>1.&&roff<14.&&x<-62.&&abs(X)<2.6){vec3 tr=L(.43,.42,.41)*(.78+.20*fb2(vec2(X*.8,x*.07))+.3*(ns(vec2(X,x)*24.)-.5)*smoothstep(.05,.008,fw)); tr=mix(tr,L(.92,.74,.25),(1.-smoothstep(.05,.08+fw*.4,abs(X)))*step(fract(x/7.),.36)*min(1.,.1/(fw+.02))); tr=mix(tr,L(.90,.90,.87),(1.-smoothstep(.04,.07+fw*.4,abs(abs(X)-1.62)))*min(1.,.1/(fw+.02))); w3=mix(w3,tr,1.-smoothstep(1.75,1.9+fw,abs(X)));}
+#if MAP==1
+      if(x<-62.&&(abs(X)<1.9&&roff>1.||X>roff-4.6&&X<roff+6.8))w3*=1.-.42*shore(x)*smoothstep(3000.,600.,D); // asphalt still wet from the storm
+#endif
+ // the path for bicycles and walkers
+#if MAP==1
+      {float vw;w3=verge(w3,X,x,D,gr,vw);gw0=max(gw0,vw);}
+#endif
       float sg=max(4.,D*.03),gX=(cellS(D,X+sg,x,false).y-cellS(D,X-sg,x,false).y)/(2.*sg),gZ=(at(D*1.06,0).y-at(D,0).y)/(D*.06+.1); vec3 hn=normalize(vec3(-gX*dir,1.,-gZ)); float nl=max(dot(hn,S),0.)/max(S.y,.2);
       vec3 li=sunC*max(mix(S.y,S.y*.5+.32*max(-S.z,0.)+.1,fo),.05)*mix(1.,clamp(nl,.12,1.7),smoothstep(12.,60.,abs(X)))*(1.-.80*rsh)*cs+amb;
 #else
       vec3 li=sunC*max(mix(S.y,S.y*.5+.32*max(-S.z,0.)+.1,fo),.05)*(1.-.80*rsh)*cs+amb;
 #endif
  vec3 al=w3; w3=al*li+al*beam(vec2(u,v),D); if(plc>3.5&&night>.5&&(bio(x)==9.||bio(x)==12.)&&D>90.){float l=exp2(floor(log2(max(D*.012,1.)))); vec2 k=floor(vec2(Y,x)/(l*2.2)); w3+=mix(vec3(1.,.66,.32),vec3(.8,.9,1.),step(.7,hs(k+5.)))*step(mix(.985,.93,urbL(x)),hs(k))*1.1*smoothstep(90.,500.,D);}
-      gw0*=1.-smoothstep(90.,150.,D)*step(2.5,plc<2.5&&bio(x)>2.5?3.:0.); gw0*=1.-smoothstep(900.,4000.,D); float pud=rain*smoothstep(.42,.62,fb2(vec2(Y*.35,x*.16)+11.))*(1.-fo); vec3 rn=normalize(vec3((ns(vec2(Y,x)*3.+t*4.)-.5)*.10,1.,(ns(vec2(Y,x)*3.1-t*4.)-.5)*.10)),r=reflect(d,rn); r.y=abs(r.y); float wt=max(wet*smoothstep(-26.,-4.,x),max(max(pud,rain*.35),gw0)); w3=mix(w3*(1.-.35*wt),sky(r,false),wt*(.05+.75*pow(1.-max(-d.y,0.),5.)));}
+      gw0*=1.-smoothstep(90.,150.,D)*step(2.5,plc<2.5&&bio(x)>2.5?3.:0.); gw0*=1.-smoothstep(900.,4000.,D); float pud=rain*smoothstep(.42,.62,fb2(vec2(Y*.35,x*.16)+11.))*(1.-fo);
+#if MAP==1&&REAL==1
+      if(x<-62.&&(abs(X)<1.8||X>roff-4.6&&X<roff+6.8))pud=max(pud,.70*shore(x)*smoothstep(.61,.72,fb2(vec2(Y*.55,x*.13)+31.))*(1.-smoothstep(200.,500.,D)));
+#endif
+      vec3 rn=normalize(vec3((ns(vec2(Y,x)*3.+t*4.)-.5)*.10,1.,(ns(vec2(Y,x)*3.1-t*4.)-.5)*.10)),r=reflect(d,rn); r.y=abs(r.y); float wt=max(wet*smoothstep(-26.,-4.,x),max(max(pud,rain*.35),gw0)); w3=mix(w3*(1.-.35*wt),sky(r,false),wt*(.05+.75*pow(1.-max(-d.y,0.),5.)));}
     c=haze(w3,fc,D*far);}
   aim(1e7);
   if(sk){c=sky(ds,true);
@@ -197,7 +212,11 @@ void main(){
   float DT=1e6; if(plc<1.5&&eye-at(D0,0).y<70.&&!town&&!(at(D0,0).y<-.3&&at(150.,0).y<-.3&&at(560.,0).y<-.3)){sideB(12.); float s2=sign(u)*dir; bool done=false; vec3 tc=vec3(0.); float gust=mix(.6,2.4,rain);
     for(int r=0;r<2&&!done;r++){float Sx=mix(5.6,6.6,conif),rad=mix(5.6,6.8,conif),Yr=(r==0?mix(11.8,15.2,conif):mix(18.,23.,conif))+(s2>0.?roff:0.); float ix=ceil((xp*dir+max(sideB(Yr-rad-1.2),.8))/Sx);
       for(int j=0;j<7;j++){float sx=ix+float(j),Dt=sx*Sx-xp*dir,x=sx*Sx*dir; if(Dt>best*1.01||Dt>560.)break; aim(max(Dt,.6)); if(sign(u)*dir!=s2)continue; if(x>-58.||(x>tA-22.&&x<tB+25.&&!(conif>.5&&r>0)))continue;
-        vec2 ky=vec2(sx,s2*3.+float(r)*17.+dir*7.); float h1=hs(ky),h2=hs(ky+57.),h3=hs(ky+91.),h4=hs(ky+133.),dy=au*Dt-Yr-(h1-.5)*2.4; if(abs(dy)>rad)continue; vec4 ga=at(Dt,0); if(ga.y<-.3||!wood(Dt,vec2(s2*Yr,x)))continue; float z=eye+v*Dt+K2*Dt*Dt-ga.y,fw=Dt/F; if(z<0.||z<ga.x-ga.y)continue; dy*=s2*dir; dy+=sin(t*1.25+h1*40.+z*.12)*.0016*z*z*gust*.12;
+        vec2 ky=vec2(sx,s2*3.+float(r)*17.+dir*7.); float h1=hs(ky),h2=hs(ky+57.),h3=hs(ky+91.),h4=hs(ky+133.),dy=au*Dt-Yr-(h1-.5)*2.4; if(abs(dy)>rad)continue; vec4 ga=at(Dt,0);
+#if MAP==1&&REAL==1
+        if(shore(x)>hs(ky+205.)){float ku=useAt(Dt,vec2(s2*Yr,x));if(ga.y<-.3||ku<.5||ku>4.5||hs(ky+199.)>(ku==1.?.96:.72))continue;float z=eye+v*Dt+K2*Dt*Dt-ga.y;vec4 hh=vec4(h1,h2,h3,h4);int pk=shrub(hs(ky+211.),r==0,x);vec2 hr=size(pk,hh,x);hr.x*=smoothstep(570.,470.,Dt);if(z>max(0.,ga.x-ga.y)&&plant(pk,dy*s2*dir+sin(t*1.25+h1*40.+z*.12)*.002*z*gust,z,hr.x,hr.y,hh,Dt/F,d,tc)){done=true;DT=Dt;break;}continue;}
+#endif
+        if(ga.y<-.3||!wood(Dt,vec2(s2*Yr,x)))continue; float z=eye+v*Dt+K2*Dt*Dt-ga.y,fw=Dt/F; if(z<0.||z<ga.x-ga.y)continue; dy*=s2*dir; dy+=sin(t*1.25+h1*40.+z*.12)*.0016*z*z*gust*.12;
         bool fir=conif>.5&&h4>.13; if(fir){float H=(24.+20.*h2*h2+3.*h1)*smoothstep(570.,470.,Dt),w=min((H-z)*mix(.17,.25,h4),4.0+2.0*h3)*smoothstep(-.05,.22,z/H-.05*h3); if(z>H)continue; float ph=(z+abs(dy)*mix(.35,.8,h4))/(.9+.035*(H-z))+h1*9.,tf=fract(ph),jag=.42+.58*(1.-tf)*(.55+.9*hs(vec2(floor(ph),step(0.,dy)+h1*50.))); float eg=abs(dy)-w*jag-(ns(vec2(dy*2.2+h1*40.,z*3.))-.5)*1.1*smoothstep(.0,3.,w)-(ns(vec2(dy*9.,z*11.))-.5)*.35*smoothstep(.12,.02,fw);
           if(eg<0.&&z>.6){tc=leafy(needle(vec2(dy,z)+h1*30.,h2*20.,(.50+.62*(1.-tf))*(.48+.80*smoothstep(.1,.95,z/H)),fw),d,z/H,smoothstep(-.9,0.,eg)); done=true;} else if(abs(dy)<.34-.007*z+fw*.4&&z<H*.75){tc=L(.27,.20,.15)*(.45+.9*ns(vec2(dy*9.,z*1.5)))*(sunC*clamp(-S.z+.2,.05,1.)*.6+amb*.8); done=true;}}
         else{float wild=smoothstep(-250.,-1300.,x),H=conif>.5?11.+7.*h2:mix(4.6,11.+9.*h2*h2+2.*h1,wild);
@@ -205,18 +224,30 @@ void main(){
           else{float ty=h4,zc=H*mix(.60,.74,step(.72,ty)),ry=H*mix(.40,.24,step(.72,ty)),rx=mix(2.6,(3.1+1.9*h1)*mix(1.,1.28,step(.72,ty))*mix(1.,.72,step(ty,.2)),wild); vec2 q=vec2(dy,z); float e=length(vec2(dy/rx,(z-zc)/ry))+(ns(q*.62+h1*70.)-.5)*.55+(ns(q*2.1+h2*30.)-.5)*.24+(ns(q*7.)-.5)*.16*smoothstep(.15,.03,fw)+(ns(q*19.)-.5)*.10*smoothstep(.05,.01,fw);
             if(e<.93){float lz=(z-zc)/ry;tc=leafy(broad(q+h1*40.,h2*30.,fract(h1*7.3+h3),.40+.80*smoothstep(-.95,.75,lz)-.10*dy/rx,fw),d,.5+.5*lz,smoothstep(.45,.93,e)); done=true;} else if(z<H*(.16+.30*ns(vec2(x*.7+dy*.45,h2*9.))+.10*ns(vec2(dy*2.6,h1*50.)))*smoothstep(rad,rad*.62,abs(dy)+.8*ns(vec2(z*1.7,h1*30.)))){tc=leafy(broad(q+h2*60.,h1*30.,h3,.40+.45*z/(H*.4),fw),d,.25,.3); done=true;} else if((h2>.72||conif>.5)&&abs(dy-.05*z*(h3-.4))<.13+.06*conif+fw*.4&&z<zc){tc=L(.42,.37,.29)*(.5+.7*ns(vec2(dy*8.,z*2.)))*(sunC*clamp(-S.z+.2,.05,1.)*.6+amb*.8); done=true;}}}
         if(done){DT=Dt;break;}}}
-    for(int k=0;k<4&&!done;k++){float Yk=(k==0?13.6:k==1?21.:k==2?36.:80.)+conif*4.+(s2>0.?roff:0.),Dt=sideB(Yk+1.2*sin(p.x*.013)); if(Dt>best*1.01||Dt>560.)break; if(sign(u)*dir!=s2)continue; float x=xp+dir*Dt; if(x>-58.||(x>tA-22.&&x<tB+25.&&!(conif>.5&&k>1)))continue; vec4 ga=at(Dt,0); if(ga.y<-.3||!wood(Dt,vec2(s2*(Yk+30.),x)))continue; float z=eye+v*Dt+K2*Dt*Dt-ga.y,fw=Dt/F/au,wild=smoothstep(-250.,-1300.,x),H=mix(mix(4.,14.,wild),30.,conif)*(k==0?mix(.62,.14,conif):.92+.1*float(k))*smoothstep(0.,.10,woodF(Dt,vec2(s2*(Yk+30.),x))); if(z<0.||z>H*1.4||z<ga.x-ga.y)continue;
-      vec2 q=vec2(x,z)+float(k)*17.*s2; if(conif>.5&&k>0){float Sx=6.4,i=floor(q.x/Sx),f=(fract(q.x/Sx)-.5)*Sx,h1=hs(vec2(i,s2+float(k))),h=H*(.70+.55*h1),w=min((h-z)*.24,3.6),tf=fract((z+abs(f)*.5)/1.7+h1*5.); if(abs(f)<w*(.6+.45*(1.-tf))){tc=leafy(needle(q,h1*20.,(.30+.65*z/h)*(.6+.4*(1.-tf)),fw),d,z/h*.8,.2);done=true;} else if(z<h*.55){tc=L(.06,.08,.055)*(1.+.9*ns(q))*amb*1.4;done=true;}}
-      else{float top=H*(.50+.68*fb(vec2(q.x*.16,s2*5.+float(k)*3.))+.10*ns(vec2(q.x*1.6,3.))); if(z<top){tc=leafy(broad(q,float(k)*9.,hs(vec2(floor(q.x/7.),s2)),(k==0?.62:.34)*(.45+.75*z/top),fw),d,.35*z/top,.1); done=true;}} DT=Dt;}
+    for(int k=0;k<4&&!done;k++){float Yk=(k==0?13.6:k==1?21.:k==2?36.:80.)+conif*4.+(s2>0.?roff:0.),Dt=sideB(Yk+1.2*sin(p.x*.013)); if(Dt>best*1.01||Dt>560.)break; if(sign(u)*dir!=s2)continue; float x=xp+dir*Dt; if(x>-58.||(x>tA-22.&&x<tB+25.&&!(conif>.5&&k>1)))continue; vec4 ga=at(Dt,0); if(ga.y<-.3||!wood(Dt,vec2(s2*(Yk+30.),x)))continue; float z=eye+v*Dt+K2*Dt*Dt-ga.y,fw=Dt/F/au,wild=smoothstep(-250.,-1300.,x),H=mix(mix(4.,14.,wild),30.,conif)*(k==0?mix(.62,.14,conif):.92+.1*float(k))*smoothstep(0.,.10,woodF(Dt,vec2(s2*(Yk+30.),x))),co=0.;
+#if MAP==1&&REAL==1
+      co=shore(x);H*=mix(1.,k==0?.70:.24+.03*float(k),co);
+#endif
+      if(z<0.||z>H*1.4||z<ga.x-ga.y)continue;
+      vec2 q=vec2(x,z)+float(k)*17.*s2; if(conif>.5&&k>0&&co<.5){float Sx=6.4,i=floor(q.x/Sx),f=(fract(q.x/Sx)-.5)*Sx,h1=hs(vec2(i,s2+float(k))),h=H*(.70+.55*h1),w=min((h-z)*.24,3.6),tf=fract((z+abs(f)*.5)/1.7+h1*5.); if(abs(f)<w*(.6+.45*(1.-tf))){tc=leafy(needle(q,h1*20.,(.30+.65*z/h)*(.6+.4*(1.-tf)),fw),d,z/h*.8,.2);done=true;} else if(z<h*.55){tc=L(.06,.08,.055)*(1.+.9*ns(q))*amb*1.4;done=true;}}
+      else{float top=H*(.50+.68*fb(vec2(q.x*.16,s2*5.+float(k)*3.))+.10*ns(vec2(q.x*1.6,3.))); if(z<top){tc=leafy(broad(q,float(k)*9.,hs(vec2(floor(q.x/7.),s2)),(k==0?.62:.34)*(.45+.75*z/top),fw),d,.35*z/top,.1); if(co>0.){float al=smoothstep(.46,.58,ns(vec2(q.x*.045,float(k)*3.+s2)));tc=mix(tc,mix(tc*vec3(1.15,1.12,.80)*1.25,L(.40,.31,.31)*(.35+.9*ns(q*vec2(3.5,1.1)))*(sunC*.40+amb*.9),al),co);} done=true;}} DT=Dt;}
     if(done){tc+=tc*beam(vec2(u,v),DT)*2.2; c=haze(tc,fc,DT*far); best=min(best,DT); sk=false;}
     // tall grass and ferns on the verge, close to you
-    if(deck<.5&&fly<.5&&!(s2>0.&&roff>1.))for(int k=0;k<2;k++){float Yk=(k==0?mix(6.3,7.3,conif):mix(8.2,9.6,conif)),Dt=sideB(Yk); if(Dt>45.||Dt>best||sign(u)*dir!=s2)continue; float x=xp+dir*Dt; if(x>-62.||x>tA-14.&&x<tB+20.||x<=tA&&at(Dt,0).y>45.&&false)continue; vec4 ga=at(Dt,0); float z=eye+v*Dt+K2*Dt*Dt-ga.y; if(z<0.||z>1.3||z<ga.x-ga.y)continue; float cl=ns(vec2(x*.45,s2+float(k)*5.)),H=(.28+.85*cl*cl)*(k==0?.7:1.2),b=0.; for(int j=0;j<3;j++){float sc=7.+4.*float(j),q=(x+(z*z*.5+.0)*(hs(vec2(floor(x*sc),float(j)))-.5)*1.6+.10*z*sin(t*2.+x*.6)*gust)*sc,h=H*(.45+.75*hs(vec2(floor(q),float(j)+s2*9.))); if(z<h&&abs(fract(q)-.5)<.42*(1.-z/h)+.03)b=1.+.3*float(j);} if(b>0.){vec3 g=mix(vec3(.20,.30,.09),vec3(.60,.62,.28),z/H*.8+.2*ns(vec2(x*3.,2.)))*mix(1.,.85,conif); c=haze(leafy(g*(.55+.5*z/H),d,z/H,.9),fc,Dt*far)+0.*b; best=Dt;}}}
+    if(deck<.5&&fly<.5&&!(s2>0.&&roff>1.))for(int k=0;k<2;k++){float Yk=(k==0?mix(6.3,7.3,conif):mix(8.2,9.6,conif)),Dt=sideB(Yk); if(Dt>45.||Dt>best||sign(u)*dir!=s2)continue; float x=xp+dir*Dt; if(x>-62.||x>tA-14.&&x<tB+20.||x<=tA&&at(Dt,0).y>45.&&false)continue; vec4 ga=at(Dt,0); float z=eye+v*Dt+K2*Dt*Dt-ga.y; if(z<0.||z>1.3||z<ga.x-ga.y)continue; float cl=ns(vec2(x*.45,s2+float(k)*5.)),H=(.28+.85*cl*cl)*(k==0?.7:1.2),b=0.,co=0.,fern=0.;
+#if MAP==1&&REAL==1
+      co=shore(x);H*=1.+.55*co*float(k);fern=co*deep(x)*smoothstep(.42,.55,ns(vec2(x*.31,s2+7.)))*float(k);
+#endif
+      for(int j=0;j<3;j++){float sc=7.+4.*float(j),q=(x+(z*z*.5+.0)*(hs(vec2(floor(x*sc),float(j)))-.5)*1.6+.10*z*sin(t*2.+x*.6)*gust)*sc,h=H*(.45+.75*hs(vec2(floor(q),float(j)+s2*9.))); if(z<h&&abs(fract(q)-.5)<.42*(1.-z/h)+.03)b=1.+.3*float(j);} if(b>0.){vec3 g=mix(vec3(.20,.30,.09),vec3(.60,.62,.28),z/H*.8+.2*ns(vec2(x*3.,2.)))*mix(1.,.85,conif); g=mix(g,mix(vec3(.34,.33,.17),vec3(.86,.76,.52),z/H*.85+.25*(ns(vec2(x*5.,2.))-.4)),co*.9); g=mix(g,mix(vec3(.14,.17,.06),vec3(.42,.46,.18),z/H),fern); c=haze(leafy(g*(.55+.5*z/H),d,z/H,.9),fc,Dt*far)+0.*b; best=Dt;}}}
 #endif
 #if MAP==1&&VEH!=4
   if(conif>.5&&fly<.5&&!town){float Dm=min(best,1400.); aim(Dm); float zm=eye+v*Dm+K2*Dm*Dm-at(min(Dm,1300.),0).y; float mf=(1.-exp(-Dm/520.))*exp(-max(0.,zm-2.)/13.)*(.35+.9*fb(vec2(u*3.+xp*.002+t*.02,v*9.+Dm*.002)))*mix(.42,.75,rain)*smoothstep(-60.,-400.,xp); c=mix(c,fc*.92+sunC*.05*pow(max(dot(d,S),0.),3.),clamp(mf,0.,.7));}
 #endif
 #if REAL==1
   if(eye-at(D0,0).y<170.&&!(deck<.5&&eye<at(D0,0).x)){vec3 q;float De; if(rfield(K2,d,min(best*1.015,900.),q,De)){c=haze(q,fc,De*far);best=De;sk=false;}}
+#if MAP==1&&VEH!=4
+  // the tsunami sirens of the coast: a tall pole with a stack of round horns
+  if(xp<200.&&xp>-9500.)for(int k=0;k<3;k++){float x=k==0?-880.:k==1?-3900.:-7300.,Dt=(x-xp)*dir;if(Dt<2.||Dt>best*1.02||Dt>1600.)continue;aim(Dt);vec4 ga=at(Dt,0);float dx=u*Dt*dir+(roff>1.?7.5:10.),z=eye+v*Dt+K2*Dt*Dt-ga.y,fw=Dt/F;if(z<max(0.,ga.x-ga.y)||z>15.2)continue;float a=abs(dx),st=fract((z-10.6)/.58);bool horn=z>10.6&&z<14.7;if(a<.17+fw*.3||horn&&a<(st<.42?.78:.30)+fw*.2){vec3 al=horn&&a>.17?L(.62,.62,.58)*(st<.42?.55+.9*st:.45):L(.46,.40,.34)*(.7+.4*ns(vec2(dx*9.,z*2.)));c=haze(al*(sunC*(.35-dx*.3*dir)+amb),fc,Dt*far);best=Dt;sk=false;}}
+#endif
 #elif MAP>1
   if(plc>1.5&&eye-at(D0,0).y<170.&&!(deck<.5&&eye<at(D0,0).x)){vec3 q;float De; if(field(K2,d,min(best*1.015,900.),q,De)){c=haze(q+q*beam(vec2(u,v),De),fc,De*far);best=De;sk=false;}
     // stands of dry reeds beside the marsh road
@@ -259,7 +290,11 @@ void main(){
 #if VEH>0&&VEH<4
   if(deck>.5){float xs=xp+dir*Dd,W2=deck>1.5&&deck<2.5?5.9:5.6,X=u*Dd,fw=Dd/F; float lim=min(best*1.0,min(deckEnd,Dp>0.?Dp:1e6)); bool wetc=hit>0.&&hit<Dd&&at(hit,0).x>eye-dk&&at(hit,0).x-at(hit,0).y>.05; if(hit>0.&&!wetc)lim=max(lim,min(deckEnd,Dp>0.?Dp:1e6)); if(wetc)lim=min(lim,hit);
     if(Dd<lim&&abs(X)<W2){vec3 al; float gl=0.,gr=ns(vec2(X,xs)*2.1)*.5+ns(vec2(X,xs)*9.)*.5,bl=clamp(spd*.018,0.,3.),fin=smoothstep(.05,.008,fw)*exp(-bl*1.5);
-      if(deck>1.5&&deck<2.5){al=L(.36,.36,.375)*(.82+.20*fb2(vec2(X*.8,xs*.05))+.34*(ns(vec2(X,xs)*24.)-.5)*fin); al*=1.-.15*smoothstep(.55,.0,abs(abs(fract(X/3.6+.5)-.5)*3.6-.85)); al*=1.-.10*smoothstep(.4,.0,abs(fract(X/3.6+.5)-.5)*3.6); float jn=abs(fract(xs/30.)-.5)*30.; al*=1.-.5*smoothstep(.10+fw,.02,jn)*exp(-bl); al=mix(al,al*.6,smoothstep(.70,.74,ns(vec2(X*.35,xs*.06)))*.5); float lw=.075+fw*.5; float wr=.70+.30*step(.3,ns(vec2(X*14.,xs*5.))); al=mix(al,L(.93,.93,.90),(1.-smoothstep(lw*.8,lw*1.25,abs(abs(X)-5.0)))*min(1.,.15/fw)*wr); al=mix(al,L(.93,.93,.90),(1.-smoothstep(lw*.8,lw*1.25,abs(abs(X)-1.8)))*min(1.,.15/fw)*wr*mix(step(fract(xs/12.),.34),.34,clamp(bl/2.5,0.,1.))); gl=.10+.5*rain;}
+      if(deck>1.5&&deck<2.5){al=L(.36,.36,.375)*(.82+.20*fb2(vec2(X*.8,xs*.05))+.34*(ns(vec2(X,xs)*24.)-.5)*fin);
+#if MAP==1&&REAL==1
+        al*=1.-.42*shore(xs);
+#endif
+        al*=1.-.15*smoothstep(.55,.0,abs(abs(fract(X/3.6+.5)-.5)*3.6-.85)); al*=1.-.10*smoothstep(.4,.0,abs(fract(X/3.6+.5)-.5)*3.6); float jn=abs(fract(xs/30.)-.5)*30.; al*=1.-.5*smoothstep(.10+fw,.02,jn)*exp(-bl); al=mix(al,al*.6,smoothstep(.70,.74,ns(vec2(X*.35,xs*.06)))*.5); float lw=.075+fw*.5; float wr=.70+.30*step(.3,ns(vec2(X*14.,xs*5.))); al=mix(al,L(.93,.93,.90),(1.-smoothstep(lw*.8,lw*1.25,abs(abs(X)-5.0)))*min(1.,.15/fw)*wr); al=mix(al,L(.93,.93,.90),(1.-smoothstep(lw*.8,lw*1.25,abs(abs(X)-1.8)))*min(1.,.15/fw)*wr*mix(step(fract(xs/12.),.34),.34,clamp(bl/2.5,0.,1.))); gl=.10+.5*rain;}
       else{al=L(.66,.64,.59)*(.70+.30*fb2(vec2(xs*.12,X))+.25*(gr-.5)*fin); float ax=abs(X); if(deck<1.5){vec3 bal=L(.45,.42,.38)*(.35+.9*ns(vec2(X,xs)*13.))*(.7+.5*gr); al=mix(bal,al,smoothstep(2.0,2.15,ax)); float sl=mix(step(abs(fract(xs/.62)-.5),.21),.42,clamp(bl*1.5+fw*3.,0.,1.)); al=mix(al,L(.62,.60,.56)*(.75+.3*gr),sl*step(ax,1.35)); float rl2=smoothstep(.075+fw*.4,.035,abs(ax-.76)); al=mix(al,mix(L(.34,.24,.18),L(.78,.78,.77),smoothstep(.045+fw*.3,.02,abs(ax-.76))),rl2); gl=rl2*1.2*smoothstep(.05+fw*.3,.02,abs(ax-.76));}
         else{float gd=step(1.45,ax)*step(ax,2.7); al=mix(al,L(.80,.81,.80)*(.8+.2*gr),gd); al=mix(al,L(.30,.34,.40),gd*mix(step(.5,fract(xs/1.35)),.5,clamp(bl,0.,1.))*.8); al*=1.-.5*smoothstep(.12,.0,abs(ax-1.45)); gl=gd*.12;} al*=1.-.35*smoothstep(.5,0.,abs(ax-5.2)); }
       float sh=0.; {float lat=S.x/max(S.y,.08)*dir; vec2 q=vec2(X*.13+lat*.4,xs*.16); sh=smoothstep(.50,.66,fb2(q+3.))*step(-70000.,0.)*(1.-smoothstep(0.,.5,S.y-.62))*.0; if(eye-at(D0,0).y<18.&&at(Dd,0).y>-.3&&xs<tA-25.&&(plc<1.5||bio(xs)==3.))sh=smoothstep(.46,.60,fb(vec2(X*.14+3.,xs*.22))+.045*(abs(X)-4.))*.85*smoothstep(900.,150.,Dd);}
