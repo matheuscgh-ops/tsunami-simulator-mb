@@ -1,0 +1,24 @@
+/* the special stage of Ocean City: one full screen, map behind, everything else on top */
+#oc{position:fixed;inset:0;z-index:50;background:#0c1720;color:#eef4f7;font-size:16px;overflow:hidden}
+#ocMap{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#oc button{background:#1b3240;border:1px solid #47697c;color:#eef4f7;border-radius:10px;min-height:44px;padding:8px 10px}
+#oc button[aria-pressed=true]{background:#ffc65a;border-color:#ffc65a;color:#2a1a00}
+#oc button.go{background:#ff8a4c;border-color:#ff8a4c;color:#2b0f00;font-size:18px;min-height:52px;width:100%}
+#ocEyes{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}#oc #ocMiniB{position:absolute;right:10px;top:calc(112px + env(safe-area-inset-top));width:104px;height:128px;padding:0;border-radius:12px;overflow:hidden;border:2px solid #eef4f7aa}#ocMini{width:100%;height:100%;display:block;pointer-events:none}
+#ocHud{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:64px;pointer-events:none;text-shadow:0 1px 5px #000c}
+#ocClock b{font:700 34px/1 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}#ocClock span{margin-left:10px;font-size:15px}
+#ocHud dl>*{flex:none;background:none;padding:0;border:0;box-shadow:none;border-radius:0}#ocHud dl{display:flex;gap:18px;margin:6px 0 0}#ocHud dt{font-size:14px;color:#c9dbe4}#ocHud dd{margin:0;font:700 23px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;white-space:nowrap}
+#ocBreath{width:74px;height:10px;margin-top:8px!important;border-radius:5px;background:#ffffff33;overflow:hidden}#ocBreath i{display:block;height:100%;background:#7fe07a}
+#ocSay{position:absolute;left:12px;right:12px;top:calc(118px + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:calc(100% - 24px);background:#0c1720e6;border-radius:10px;padding:8px 14px;font-weight:600;text-align:center}
+#ocMiniB:not([hidden])~#ocSay{right:122px;max-width:calc(100% - 134px);margin:0;padding:8px 12px;text-align:left}#ocQuit{position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;width:44px;padding:0!important}
+#ocFollow{position:absolute;right:10px;bottom:calc(210px + env(safe-area-inset-bottom))}
+#ocRun{position:absolute;left:10px;right:10px;bottom:max(24px,env(safe-area-inset-bottom));display:grid;gap:8px;max-width:560px;margin:auto}
+.ocrow{display:flex;gap:8px;flex-wrap:wrap}.ocrow>*{flex:1 1 0}.ocrow button{line-height:1.15}#oc .ocrow button{padding-inline:6px}.ocrow small{display:block;font-weight:400;font-size:14px}
+.ocseg{display:flex;gap:4px}.ocseg button{flex:1}
+.ocsheet{position:absolute;left:0;right:0;bottom:0;max-height:62%;overflow:auto;background:#0f1f2af2;border-radius:18px 18px 0 0;padding:18px max(16px,calc(50vw - 280px)) max(26px,env(safe-area-inset-bottom));overscroll-behavior:contain}
+.ocsheet h2{font-size:28px;margin-bottom:6px}.ocsheet h3{margin:16px 0 8px;font-size:17px}.ocsheet output{color:#ffc65a}.ocsheet p{max-width:none}
+#ocObs button{flex:1 1 150px}#ocGuess{margin:0 0 10px;font-weight:600}.ocgo{position:sticky;bottom:calc(-1*max(26px,env(safe-area-inset-bottom)));margin:16px -16px calc(-1*max(26px,env(safe-area-inset-bottom)));padding:12px 16px max(16px,env(safe-area-inset-bottom));background:#0f1f2a;border-top:1px solid #35505f;display:grid;grid-template-columns:1fr 1fr;gap:8px}.ocgo p{grid-column:1/-1}.ocnote{font-size:15px;margin-top:14px;color:#d3e2ea}.ocsheet a{color:#8fd8ee}
+#ocEnd{max-height:78%}#ocEnd table{width:100%;border-collapse:collapse;margin:12px 0;font-variant-numeric:tabular-nums}#ocEnd th,#ocEnd td{text-align:right;padding:7px 4px;border-bottom:1px solid #35505f;vertical-align:top}#ocEnd th:first-child,#ocEnd td:first-child{text-align:left}#ocEnd th{font-weight:600;color:#c9dbe4}#ocEnd .no{color:#ff9d8a}#ocEnd .yes{color:#9be89a}#ocEnd details{margin-top:16px}#ocEnd details p{margin-top:8px}#ocEnd summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+#oc:not(.sheet)::before{content:"";position:absolute;z-index:0;inset:0 0 auto;height:170px;background:linear-gradient(#0c1720d9,#0c172000);pointer-events:none}#ocMap{z-index:-1}#oc{isolation:isolate}#oc.sheet #ocCred{bottom:auto;right:auto;left:10px;top:max(6px,env(safe-area-inset-top))}#ocCred{position:absolute;right:8px;bottom:3px;font-size:12px;opacity:.85}#ocCred a{color:inherit}
+@media(min-width:820px){.ocsheet{left:auto;top:0;width:430px;max-height:none!important;border-radius:0;padding:22px 22px 40px;box-sizing:border-box}#ocRun{margin-left:12px}#ocQuit{z-index:2}}
+@media(max-height:480px){#ocRun{max-width:none!important;margin:0!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#ocRun>:last-child{grid-column:1/-1;justify-self:start;width:calc(50% - 4px)}#oc #ocMiniB{top:62px;height:104px}#ocSay{top:104px!important}}
