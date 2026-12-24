@@ -1,6 +1,6 @@
 // one failure in a frame must not stop the next ones
 function tick(t) { requestAnimationFrame(tick); try { frame(t); fails = 0; } catch (e) { if (!fails++) console.error(e); if (fails === 60 && guard.level < 2) { light = true; guard.setLevel(guard.level + 1); setGfxUi(); } } }
-let fails = 0, drawn = { t: 0, kind: '', steady: false }, noteEnd = 0;
+let wasPov = false, fails = 0, drawn = { t: 0, kind: '', steady: false }, noteEnd = 0;
 const note = (s, ms = 5000) => { const e = $('gpuNote'); if (e.textContent !== s) e.textContent = s; e.hidden = !s; noteEnd = s ? performance.now() + ms : 0; };
 // asks for the programs this map and vehicle will need before they are needed
 // Frente and Trás after the safe mode turned first person off: the player wants it, so try again with the light picture
@@ -28,6 +28,7 @@ function frame(t) {
   if (S.follow && S.free && res) { const q = frontKm(Math.floor(S.k)); if (q != null) { const f = S.free, o = Math.floor(S.k) * n; let i = 0; while (i < n - 2 && km[i + 1] < q) i++; let top = z[i]; for (let j = i; j < n && km[j] < q + f.w * .3; j++) if (frames[o + j] > .2) top = Math.max(top, z[j] + frames[o + j]);
     const e = 1 - Math.exp(-dt * 3), h = freeBox(), cy = (z[i] + top) / 2 + (h.hi - h.lo) * .08; f.cx = clampN(f.cx + (q + f.w * .12 - f.cx) * e, km[0] + f.w / 2, km[n - 1] - f.w / 2); f.cy += (cy - f.cy) * e; } }
   const g = target(); if (!cam || still) cam = g; else { const e = 1 - Math.exp(-dt * 9); for (const k of ['a', 'b', 'lo', 'hi']) { const d = g[k] - cam[k]; if (Math.abs(d) > (g.hi - g.lo) * 1e-4) { cam[k] += d * e; dirty = true; } else cam[k] = g[k]; } }
+  if (povOn() !== wasPov) { wasPov = !wasPov; dirty = true; } // the view became ready while paused: the drawing over it has to change too
   if (dirty) { dirty = false; if (povOn()) drawPovText(); else draw(); drawMap(); status(); $('scrub').value = S.k; const m = Math.floor(S.k * FRAME), two = v => String(v).padStart(2, '0'); $('clock').textContent = `${Math.floor(m / 3600)}:${two(Math.floor(m / 60) % 60)}:${two(m % 60)}`; $('skip').hidden = !(S.speed && res && S.k < skipTo() - FPM / 2); { const st = S.playing ? 'Pausar' : S.k >= range[1] ? 'Repetir' : 'Tocar'; if ($('pp').ariaLabel !== st || !$('pp').firstChild) { $('pp').ariaLabel = st; $('pp').innerHTML = ICON[st]; } }; }
   if (seen && GL) paint(t, dt);
 }

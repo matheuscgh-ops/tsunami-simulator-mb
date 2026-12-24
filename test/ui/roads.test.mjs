@@ -15,6 +15,11 @@ test('Washington: the distance to the wave is counted along the road, from the w
   await go(p, 1, 'foot'); await p.evaluate(() => { T.HUM.lead = 6; }); await start(p); const r = await p.evaluate(() => { const c = T.HUM.caught; T.S.playing = false; return [14, 5, 0].map(d => { T.S.k = c - d; return T.waveGap().d; }); });
   assert.ok(r[0] > r[1] && r[1] > 40 && r[2] < 40, String(r));
 });
+test('Osaka follows the Tokaido line to Hikone: 115 km, two tunnels after Kyoto, no water before the wave', async () => {
+  await go(p, 4, 'train', 'n700'); await start(p); const r = await p.evaluate(() => { const at = t => T.qx(-t * 1000), wet = []; for (let q = -.6; q > -105; q -= .05) if (T.overLand(0, q) > .02) wet.push(q); let steep = 0; for (let t = 1; t < 114; t += .25) steep = Math.max(steep, Math.abs(T.railZ(at(t + .25)) - T.railZ(at(t))) / 250); return { wet: wet.length, steep, km: T.roadKm(-105.3), end: T.HUM.pos[2519], tubes: T.tubes.map(t => t.map(q => Math.round(T.roadKm(q)))), low: [5, 10, 20, 30, 45].map(t => Math.abs(T.landZ(at(t)) - Math.max(.6, T.lin(at(t))))) }; });
+  assert.equal(r.wet, 0); assert.ok(r.steep < .025, 'grade ' + r.steep); assert.ok(Math.abs(r.km - 115) < 1, r.km); assert.ok(r.end < -105, 'arrives ' + r.end); assert.deepEqual(r.tubes, [[56, 54], [64, 59]]); assert.ok(Math.max(...r.low) < .01, 'the plain keeps the checked heights');
+  await go(p, 4, 'foot'); const top = await p.evaluate(() => { let m = 0; for (let q = -45; q > -75; q -= .1) m = Math.max(m, T.landZ(q)); return m; }); assert.ok(top > 140 && top < 200, 'on foot it is the pass, not the summit: ' + top);
+});
 test('nobody takes a bend faster than it allows', async () => {
   for (const [s, v, k] of [[1, 'car', 'corvette'], [1, 'train', 'maglev'], [3, 'train', 'n700'], [2, 'car', 'veyron'], [0, 'car', 'gallardo']]) { await go(p, s, v, k); await start(p); const r = await p.evaluate(() => { let w = 0, top = 0, bend = 0; for (let k = Math.ceil(T.HUM.runK) + 1; k < 2519; k++) { const q = T.HUM.pos[k], u = T.HUM.spd[k]; if (T.HUM.caught != null && k >= T.HUM.caught) break; w = Math.max(w, u - T.capAt(q)); top = Math.max(top, u); bend = Math.max(bend, (u / 3.6) ** 2 * Math.abs(T.bendAt(q))); } return [w, top, bend]; }); assert.ok(r[0] < 6, `${s} ${k}: ${r}`); assert.ok(r[1] > 80); assert.ok(r[2] < 6, 'lateral pull ' + r[2]); }
 });

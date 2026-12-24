@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { load, sites, src, solver } from '../load.mjs'; import { build, appFiles } from '../../build.mjs';
 const { shaderSource, viewKey } = load(['gfx/sources.js'], 'shaderSource,viewKey'), S = sites(), { makeGrid } = solver();
 const html = build();
-test('the page is a single file with nothing left to fill in', () => { assert.ok(!/\{\{|\/\/#include/.test(html)); assert.ok(html.length < 7e5, 'size ' + html.length); });
+test('the page is a single file with nothing left to fill in', () => { assert.ok(!/\{\{|\/\/#include/.test(html)); assert.ok(html.length < 8e5, 'size ' + html.length); });
 test('no repeated id in the page', () => { const ids = [...html.split('<script>')[0].matchAll(/ id="([^"]+)"/g)].map(m => m[1]); assert.deepEqual(ids.filter((v, i) => ids.indexOf(v) !== i), []); });
 test('every element the code looks up exists', () => { const ids = new Set([...html.matchAll(/id="([\w-]+)"/g)].map(m => m[1])), used = new Set(appFiles().flatMap(f => [...src('app/' + f).matchAll(/\$\('([\w-]+)'\)/g)].map(m => m[1]))); assert.deepEqual([...used].filter(i => !ids.has(i)), []); });
 test('every button has a name for screen readers', () => { for (const m of src('page.html').matchAll(/<button([^>]*)>(.*?)<\/button>/g)) assert.ok(/aria-label/.test(m[1]) || m[2].replace(/<[^>]+>/g, '').trim() || /id="(pp|gStop)"/.test(m[1]), m[0].slice(0, 90)); });

@@ -2,7 +2,7 @@ import test, { after } from 'node:test'; import assert from 'node:assert/strict'
 after(close); const near = (a, b, e, m) => assert.ok(Math.abs(a - b) < e, `${m}: ${a}, expected about ${b}`);
 test('walkers and riders cross open water on a narrow bridge', async () => {
   const p = await open(PHONE); await ready(p);
-  for (const [m, count] of [[0, 0], [1, 0], [2, 1], [3, 0], [4, 1]]) {
+  for (const [m, count] of [[0, 0], [1, 0], [2, 1], [3, 0], [4, 0]]) {
     await go(p, m, 'foot'); const r = await p.evaluate(() => { const s = T.spans(), foot = T.runPlan(0, 20), bike = T.bikePlan(0, 220), step = f => { let j = 0; for (let q = f.a - 1; q < f.b + 1; q += .001) j = Math.max(j, Math.abs(T.footZ(q + .001) - T.footZ(q))); return j; };
       return { n: s.length, first: s[0] && [s[0].a, s[0].b, s[0].H], step: Math.max(0, ...s.map(step)), foot: [foot.wall, foot.pos.at(-1), foot.caught], bike: [bike.wall, bike.pos.at(-1), bike.caught] }; });
     assert.equal(r.n, count, 'bridges on map ' + m); assert.ok(r.step < 1.2, 'no jump in the path: ' + r.step); for (const v of [r.foot, r.bike]) if (v[2] == null) assert.equal(v[0], false, 'nothing blocks the way on map ' + m); if (m === 2) assert.ok(r.foot[1] < r.first[0] && r.bike[1] < r.foot[1]);

@@ -42,9 +42,9 @@ Set `CHROME=/path/to/chrome` to test with a browser other than the one Playwrigh
 
 ## Bends and weather
 
-The cut is straight. `61-route.js` lays the real road along it and gives the bend, the safe speed and, in Washington, a way by land round Grays Harbor and Puget Sound.
+The cut is straight. `61-route.js` lays the real road along it and gives the bend, the safe speed and, in Washington and Osaka, a way with the distances of the real one.
 
-`61-land.js` holds the land along that road (`src/data/land.json`): height of the road every 250 m, height and use of the land at 90, 350, 1100 and 3000 m on each side, and the skyline of the mountains every 4 km. Only the active map is unpacked. Each frame sends the shader a small table with what lies ahead, dense near and sparse far. `real.glsl` builds the houses, blocks, trees and hills from it: solid up to about 900 m, simple shapes up to 3 km, and a flat skyline beyond. Columns with nothing tall enough to be seen are skipped.
+`61-land.js` holds the land along that road (`src/data/land.json`): height of the road every 250 m, height and use of the land at 90, 350, 1100 and 3000 m on each side, and the skyline of the mountains every 4 km. Osaka does the same along the Tokaido Shinkansen to Hikone; up to Kyoto its ground is the one of the cut, because the satellite measures roofs. Only the active map is unpacked. Each frame sends the shader a small table with what lies ahead, dense near and sparse far. `real.glsl` builds the houses, blocks, trees and hills from it: solid up to about 900 m, simple shapes up to 3 km, and a flat skyline beyond. Columns with nothing tall enough to be seen are skipped.
 
 The view is drawn straight with its depth in alpha, and `post.glsl` slides each depth sideways. `72-weather.js` holds the rain level and the low cloud layer.
 

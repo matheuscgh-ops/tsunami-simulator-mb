@@ -68,7 +68,7 @@ const SITES = [
   rivers: [[-12.6, 0, .12], [-46, -12.6, .05]],
   // around Mount Hiei: the Uji and Seta valley, where Lake Biwa drains (17 km long, sill at the lake, 85 m), and the Osaka pass on the old road to Otsu (159 m). Widths are estimates
   side: { from: [-50, -38], to: [-103.4, -72.1], plain: 1.2e8, lake: 6.7e8, ways: [{ sill: 85, w: 100, k: 3.5, L: 17000, n: .06 }, { sill: 159, w: 200, k: 8, L: 6000, n: .06 }] }, hud: { a: -110, b: 8, mx: 980, marks: [[-105.3, 'Hikone'], [-60, 'Hiei'], [-48.4, 'Kyoto'], [-28.6, 'Takatsuki']] },
-  via: 'é imaginária: 105 km do porto de Osaka até Hikone. Passa por Suita, Ibaraki, Takatsuki e Kyoto num viaduto, cruza o Monte Hiei por túnel e atravessa o lago Biwa numa ponte.', fly: 'Decola do porto de Osaka rumo a Hikone, a 105 km. A crista ao lado do Monte Hiei passa de 780 m e fica logo depois de Kyoto. Do outro lado está o lago Biwa.',
+  via: 'segue o Shinkansen Tokaido: 115 km do porto de Osaka até Hikone. Passa por Umeda, Shin-Osaka, Ibaraki, Takatsuki, Yamazaki e Kyoto num viaduto, cruza as serras até Otsu por túneis e vai pela planície ao lado do lago Biwa.', fly: 'Decola do porto de Osaka rumo a Hikone, a 105 km. A crista ao lado do Monte Hiei passa de 780 m e fica logo depois de Kyoto. Do outro lado está o lago Biwa.',
   profile: {{data/osaka.json}},
   note: 'Altura medida a 318 km do porto, onde o mar tem 4.300 m de fundo.',
   stops: [[-1, 'Porto de Osaka'], [-8, 'Umeda'], [-15, 'Suita'], [-28.6, 'Takatsuki'], [-48.4, 'Kyoto'], [-60, 'Monte Hiei'], [-88, 'Lago Biwa'], [-105.3, 'Hikone']],

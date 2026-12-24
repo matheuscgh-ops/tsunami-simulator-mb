@@ -7,11 +7,11 @@ const REACH = .1, KIND = { torre: { em: 'na torre de abrigo', nome: 'A torre de 
 // floors of an ordinary building in each town, lowest and highest, in the order of site.towns
 const FLOORS = [[[5, 14], [2, 4]], [[2, 4], [3, 5], [2, 4], [4, 9], [18, 45], [10, 28]], [[5, 15], [16, 45], [2, 5], [4, 9]], [[2, 5], [3, 9], [18, 50], [2, 6], [2, 4]], [[12, 24], [18, 38], [8, 18], [10, 22], [10, 24], [3, 5], [5, 12], [5, 9], [2, 5], [3, 8]]];
 // skyscrapers that are really there, on the entry of the same height in TOWERS: map -> name, floors, city list, height in that list
-const LANDMARKS = [[], [['Columbia Center', 76, 'seattle', 284]], [['Aston Martin Residences', 66, 'miami', 249]], [['Wilshire Grand', 73, 'dtla', 335], ['U.S. Bank Tower', 73, 'dtla', 310]], [['Torre Cosmo', 55, 'osaka', 256], ['Umeda Sky Building', 40, 'osaka', 173]]];
+const LANDMARKS = [[], [['Columbia Center', 76, 'seattle', 284]], [['Aston Martin Residences', 66, 'miami', 249]], [['Wilshire Grand', 73, 'dtla', 335], ['U.S. Bank Tower', 73, 'dtla', 310]], [['Torre Cosmo', 55, 'umeda', 256], ['Umeda Sky Building', 40, 'umeda', 173]]];
 const STOREY = 3.2; let SHELTERS = null, sheltersOf = -1;
 function shelters() {
   if (SHELTERS && sheltersOf === S.site) return SHELTERS; sheltersOf = S.site; const out = [], wet = q => landZ(q) < .3 || overBay(q) || spanAt(q, .05) || !coast() && site.lakes.some(l => q > l[0] - .1 && q < l[1] + .1); let i = 0;
-  for (const [name, floors, list, h] of LANDMARKS[S.site] || []) { const t = TOWERS[list].find(t => Math.abs(t[3]) === h); if (t) out.push({ ...KIND.predio, k: 'predio', name, q: t[0] / 1000, y: t[1], half: t[2], h, floors, st: h / floors, lift: true, landmark: true, deep: h * .7, push: 6000, nome: (name.startsWith('Torre') ? 'A ' : 'O ') + name, em: (name.startsWith('Torre') ? 'na ' : 'no ') + name }); }
+  for (const [name, floors, list, h] of LANDMARKS[S.site] || []) { const t = TOWERS[list].find(t => Math.abs(t[3]) === h); if (t) out.push({ ...KIND.predio, k: 'predio', name, q: S.site === 4 ? qx(t[0]) : t[0] / 1000, y: t[1], half: t[2], h, floors, st: h / floors, lift: true, landmark: true, deep: h * .7, push: 6000, nome: (name.startsWith('Torre') ? 'A ' : 'O ') + name, em: (name.startsWith('Torre') ? 'na ' : 'no ') + name }); }
   for (let q = -.35; q > Math.max(site.to, km[0] + 1);) {
     const ti = site.towns.findIndex(t => q > t[0] && q < t[1]), t = ti >= 0, r = h1(i * 3.1 + S.site * 17), side = i % 2 ? 1 : -1; i++; if (landZ(q) < 150 && !wet(q) && !out.some(o => o.landmark && Math.abs(o.q - q) < .16)) {
       const mix = (i - 1) % 6, tw = mix === 1 || mix === 4 ? 'torre' : mix === 5 ? 'fone' : ''; // every town has the three kinds: the second one is always an evacuation tower
