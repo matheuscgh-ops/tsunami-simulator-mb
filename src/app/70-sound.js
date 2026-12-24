@@ -21,8 +21,8 @@ function soundState() {
   const k = clampN(Math.floor(S.k), 0, N - 1), run = HUM.runK != null && S.k >= HUM.runK, gone = HUM.caught != null && S.k >= HUM.caught, x = humanAt(S.k), tr = HUM.veh === 'train', fl = plane() ? FL : null;
   const v = fl ? (fl.ias || fl.v || 0) * 3.6 : tr && HUM.spd && run && !gone ? HUM.spd[k] + (HUM.spd[k + 1] - HUM.spd[k]) * clampN(S.k - k, 0, 1) : HUM.bk && run && !gone ? HUM.bk.v[k] * 3.6 : 0;
   return { veh: plane() ? 'plane' : !tr ? HUM.bike ? 'bike' : 'foot' : isCar() ? 'car' : 'train', kind: tr ? HUM.train : fl ? HUM.air : '', gale: galeNow(fl, x), v, a: tr && HUM.spd && run && !gone ? (HUM.spd[k + 1] - HUM.spd[k]) / FRAME : 0, buzz: !!(HUM.power?.fails && bore && boreAt(bore.L) > 1 && tr && inTunnel(x) && Math.abs(x - boreFront()) < 1.2), max: tr ? TR().max : 200, pace: climbing() ? 9 : HUM.pace, watts: HUM.watts, tired: HUM.bk ? 1 - HUM.bk.w[k] / BIKE.w : 0, moving: run && !gone && (!upNow() || climbing()) && !(HUM.endK != null && S.k >= HUM.endK),
-    tunnel: tr && portalKm != null && inTunnel(x), water: heardWave(), surf: Math.exp(Math.min(0, x) * 2.5), rain: !!SKY().rain && !(tr && portalKm != null && inTunnel(x)), thr: fl ? fl.thr : 0, air: !!fl?.air, stall: !!fl?.air && fl.v < (fl.vst || 0) * 1.09, under: !plane() && (run ? gone : HUM.idle != null && S.k >= HUM.idle) };
+    tunnel: tr && portalKm != null && inTunnel(x), water: heardWave(), surf: Math.exp(Math.min(0, x) * 2.5), rain: tr && portalKm != null && inTunnel(x) ? 0 : rainLevel(), thr: fl ? fl.thr : 0, air: !!fl?.air, stall: !!fl?.air && fl.v < (fl.vst || 0) * 1.09, under: !plane() && (run ? gone : HUM.idle != null && S.k >= HUM.idle) };
 }
 function thunder() { if (snd && snd.A.state === 'running') snd.thunder(); }
 function soundTick() { if (!snd || snd.A.state !== 'running') return; if (HUM.phase !== 'run' || !S.playing || !res) { snd.hush(); return; } snd.update(soundState()); }
-const shp = new Float32Array(160 * 2 * 4); 
+const shp = new Float32Array(160 * 3 * 4); 

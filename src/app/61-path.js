@@ -4,14 +4,14 @@ const WALKWAY = { up: 4.5, grade: .075, half: () => HUM.bike ? 1.6 : 1.05 };
 const ground = q => { const i = cellOf(q); return z0[i] + (z0[i + 1] - z0[i]) * clampN((q - km[i]) / (km[i + 1] - km[i]), 0, 1); }; // before any earthquake moved it
 let SPANS = null, spansOf = -1;
 function spans() {
-  if (SPANS && spansOf === S.site) return SPANS; spansOf = S.site; const raw = [], end = Math.max(km[0], site.to - 1);
+  if (coast()) return []; if (SPANS && spansOf === S.site) return SPANS; spansOf = S.site; const raw = [], end = Math.max(km[0], site.to - 1);
   let b = null; for (let q = -.2; q > end; q -= .02) { const w = ground(q) < -.3; if (w && b == null) b = q; if (!w && b != null) { raw.push({ a: q, b, level: 0 }); b = null; } }
   for (const [p, q] of site.lake ? [[site.lake.a, site.lake.b]] : site.lakes) if (p > end) raw.push({ a: p, b: q, level: Math.max(0, ground((p + q) / 2)) });
   raw.sort((p, q) => q.b - p.b); const out = []; for (const s of raw) { const l = out.at(-1); if (l && l.level === s.level && l.a - s.b < .4) l.a = Math.min(l.a, s.a); else if (s.b - s.a > .03) out.push(s); }
   for (const s of out) { s.H = s.level + WALKWAY.up; s.r = WALKWAY.up / WALKWAY.grade / 1000; } return SPANS = out; }
 const spanAt = (q, room = 0) => spans().find(s => q > s.a - s.r - room && q < s.b + s.r + room);
 // height of the path at q; the ramp starts on the ground and never goes below it
-function footZ(q) { const g = lin(q); let h = g; for (const s of spans()) { const d = Math.max(s.a - q, q - s.b); if (d >= s.r) continue; const e = q < s.a ? s.a - s.r : s.b + s.r; h = Math.max(h, d <= 0 ? s.H : s.H + (lin(e) - s.H) * d / s.r); } return h; }
+function footZ(q) { const g = landZ(q); let h = g; for (const s of spans()) { const d = Math.max(s.a - q, q - s.b); if (d >= s.r) continue; const e = q < s.a ? s.a - s.r : s.b + s.r; h = Math.max(h, d <= 0 ? s.H : s.H + (lin(e) - s.H) * d / s.r); } return h; }
 const wetOver = (k, q) => { const d = depthAt(k, q); return d > 0 ? lin(q) + d - footZ(q) : 0; }; // water above your feet, on the ground or on the bridge
 // Road bicycle, rider on the drops: 83 kg in all, drag area 0.32 m2, rolling 0.004, 2.5% lost in the chain. On the flat that is 34 km/h with 200 W, 44 with 400 W and 61 with 1,000 W.
 // Breath: up to 280 W can be held; above that the rider spends a reserve of 20 kJ, which comes back when easing off.
@@ -25,10 +25,10 @@ function bikeStep(s, watts, slope, dt) { // s: { v, w, spent } ; returns metres 
 function bikePlan(k0, watts, q0 = START, v0 = 0, w0 = BIKE.w, b0 = 1) {
   const v = new Float32Array(N + 1), w = new Float32Array(N + 1).fill(w0), s = { v: v0, w: w0, spent: false };
   // under water the wheels and legs push it aside: 500 x area x speed^2. Past the hubs the rider gets off and pushes
-  const pl = journey(k0, q0, b0, (s, q, wt, dt) => { const d = bikeStep(s, watts, (footZ(q - .03) - footZ(q + .03)) / 60, dt); if (wt.d > 0) { const r = s.v - wt.u, A = .05 * wt.d + .12 * Math.max(0, wt.d - .25), k = 500 * A / BIKE.m; s.v = clampN(wt.u + r / (1 + k * Math.abs(r) * dt), 0, BIKE.vmax); if (wt.d > .4) s.v = Math.min(s.v, 1.2 * wt.slow * 2); return Math.min(d / dt, s.v); } return d / dt; }, true, s, (k, s) => { v[k] = s.v; w[k] = s.w; });
+  const pl = journey(k0, q0, b0, (s, q, wt, dt) => { const top = capAt(q) / 3.6; if (s.v > top) s.v = Math.max(top, s.v - 6 * dt); const d = bikeStep(s, watts, (footZ(q - .03) - footZ(q + .03)) / 60 / longer(q), dt); if (wt.d > 0) { const r = s.v - wt.u, A = .05 * wt.d + .12 * Math.max(0, wt.d - .25), k = 500 * A / BIKE.m; s.v = clampN(wt.u + r / (1 + k * Math.abs(r) * dt), 0, BIKE.vmax); if (wt.d > .4) s.v = Math.min(s.v, 1.2 * wt.slow * 2); return Math.min(d / dt, s.v); } return d / dt; }, true, s, (k, s) => { v[k] = s.v; w[k] = s.w; });
   return { ...pl, bk: { v, w } };
 }
-const blocked = q => q <= km[0] + .05 || q < -.2 && ground(q) < -.5 && !spanAt(q);
+const blocked = q => q <= km[0] + .05 || q < -.2 && !coast() && ground(q) < -.5 && !spanAt(q);
 const footPlan = (k0, q0, bk, b0) => HUM.bike ? bikePlan(k0, HUM.watts, q0, bk?.v, bk?.w, b0) : runPlan(k0, HUM.pace, q0, b0);
 const stayPlan = () => journey(0, START, 1, () => 0, HUM.bike);
 const effort = () => HUM.bike ? HUM.watts : HUM.pace;
@@ -50,10 +50,10 @@ const COCKPIT = { w: 1900, h: 1300, barY: 292, screenY: 156, img: null, tinted: 
 function cockpit(shade) { // the picture darkened to match the sky; null while it loads
   const C = COCKPIT; if (!C.img) { C.img = new Image(); C.img.onload = () => { C.ok = true; dirty = true; }; C.img.src = 'data:image/webp;base64,{{data/bike-view.webp}}'; } if (!C.ok) return null;
   const key = shade.join(); if (C.key !== key) { const k = C.tinted ??= document.createElement('canvas'), g = (k.width = C.w, k.height = C.h, k.getContext('2d')); g.drawImage(C.img, 0, 0); if (shade[3]) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(${key})`; g.fillRect(0, 0, C.w, C.h); } C.key = key; } return C.tinted; }
-const COCKPIT_SHADE = { noite: [4, 9, 20, .66], chuva: [22, 30, 38, .38], baixo: [60, 26, 8, .16], dia: [0, 0, 0, 0] };
+const COCKPIT_SHADE = { chuvanoite: [4, 7, 14, .70], noite: [4, 9, 20, .66], chuva: [22, 30, 38, .38], baixo: [60, 26, 8, .16], dia: [0, 0, 0, 0] };
 let sway = 0;
 function handlebar() {
   if (HUM.dir > 0 || swept()) return; const pic = cockpit(COCKPIT_SHADE[skyNow()] || COCKPIT_SHADE.dia); if (!pic) return; const small = W < 760, s = small ? W / 1206 : Math.min(W / 1206, Hh / 1130), run = HUM.runK != null && S.playing, push = run && !still && HUM.watts > 30 ? Math.min(1, .35 + HUM.watts / 700) : 0;
   sway += (push - sway) * .08; const t = performance.now() / 1000 * Math.PI * 1.45, x = W / 2 - HUM.yaw * W * .5 + Math.sin(t) * 5 * s * sway, y = Hh - BI - 58 - (small ? 100 : 12) + Math.sin(t * 2) * 3 * s * sway;
-  c.save(); c.translate(x, y); c.rotate(Math.sin(t) * .012 * sway); c.drawImage(pic, -COCKPIT.w / 2 * s, -COCKPIT.barY * s, COCKPIT.w * s, COCKPIT.h * s); c.fillStyle = skyNow() === 'noite' ? '#dff6ff' : '#10181a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = NUM(Math.round(36 * s + 4)); c.fillText(nf(speedNow() * 3.6), 0, (COCKPIT.screenY - COCKPIT.barY) * s); c.restore(); c.textAlign = 'left';
+  c.save(); c.translate(x, y); c.rotate(Math.sin(t) * .012 * sway); c.drawImage(pic, -COCKPIT.w / 2 * s, -COCKPIT.barY * s, COCKPIT.w * s, COCKPIT.h * s); c.fillStyle = SKY().night ? '#dff6ff' : '#10181a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = NUM(Math.round(36 * s + 4)); c.fillText(nf(speedNow() * 3.6), 0, (COCKPIT.screenY - COCKPIT.barY) * s); c.restore(); c.textAlign = 'left';
 }

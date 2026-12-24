@@ -59,7 +59,7 @@ $('gLead').oninput = e => { HUM.lead = +e.target.value; $('oL').textContent = HU
 $('gHelp').onclick = () => { tip = 0; tutorial(); }; $('tutF').onclick = () => { if (tutAt < document.querySelectorAll('.tstep').length - 1) tutStep(tutAt + 1); else $('tut').close(); }; $('tutB').onclick = () => tutStep(tutAt - 1); $('tutX').onclick = () => $('tut').close(); $('tut').onclose = () => learned.set('tutorial'); setInterval(() => { if (HUM.on && HUM.phase === 'run') coach(); }, 500);
 $('gStop').onclick = () => setStop(!HUM.stop);
 for (const i of ['gChange', 'gQuit', 'gAgain']) $(i).addEventListener('click', () => { if (skyPick === 'auto') skyTurn++; });
-$('gSky').onchange = e => { skyPick = e.target.value; dirty = true; }; const setGfxUi = () => { $('gGfx').value = light ? '0' : '1'; };
+$('gSky').onchange = e => { skyPick = e.target.value; rainUI(); dirty = true; }; $('gRain').onchange = e => { rainPick = e.target.value; dirty = true; }; const setGfxUi = () => { $('gGfx').value = light ? '0' : '1'; };
 $('gGfx').onchange = e => { light = e.target.value !== '1'; guard.setLevel(light ? 1 : 0); if (!R3.gl) R3.start(); R3.gov.view.reset(); dirty = true; };
 $('fP').oninput = e => setPace(+e.target.value);
 $('hPace').onclick = e => { const p = e.target.closest('button')?.dataset.p; if (!p) return; if (HUM.bike) HUM.watts = +p; else HUM.pace = +p; if (res) humanGo(); else humanUI(); };

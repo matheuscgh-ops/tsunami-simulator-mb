@@ -29,6 +29,7 @@ Set `CHROME=/path/to/chrome` to test with a browser other than the one Playwrigh
 | --- | --- |
 | `src/sim/solver.js` | 1D shallow-water solver, earthquake source, foam and mud. Runs in a Web Worker. |
 | `src/data/` | Terrain and sea-floor profile of each map |
+| `src/data/roads.json` | Real road of each map, estimated road heights and shores beside the road in Washington |
 | `src/app/` | State, game rules, drawing and input. Files are joined in name order and share one scope. |
 | `src/gfx/` | `Renderer`, `ShaderStore`, `FrameGovernor` and `CrashGuard` |
 | `src/shaders/` | GLSL. The first-person program is built per map and vehicle with `#if MAP` and `#if VEH`. |
@@ -39,6 +40,10 @@ Set `CHROME=/path/to/chrome` to test with a browser other than the one Playwrigh
 - **Map:** a profile in `src/data/`, an entry in `src/app/10-sites.js`, and its landscape in `bio` in `src/shaders/landscape.glsl`.
 - **Vehicle:** an entry in `FLEET` in `src/app/63-fleet.js`.
 
+## Bends and weather
+
+The cut is straight. `61-route.js` lays the real road along it and gives the bend, the safe speed and, in Washington, a way by land round Grays Harbor and Puget Sound. The view is drawn straight with its depth in alpha, and `post.glsl` slides each depth sideways. `72-weather.js` holds the rain level and the low cloud layer.
+
 ## Data
 
-Terrain from SRTM and USGS 3DEP, sea floor from GEBCO 2020, read through OpenTopoData. This is not a hazard map.
+Terrain from SRTM and USGS 3DEP, sea floor from GEBCO 2020, read through OpenTopoData. Roads © OpenStreetMap contributors (ODbL), read through OSRM; the heights of the Washington road over the water stretches of the cut are estimates. This is not a hazard map.
