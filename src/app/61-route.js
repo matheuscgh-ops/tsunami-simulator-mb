@@ -26,14 +26,14 @@ const LAT = { maglev: 2.7, n700: 1.9, acela: 2.2, javelin: 1.8, tic: 1.6, cptm: 
 const caps = new Map(); function bendCap() { // km/h by step of the route
   const R = route(), lat = latOf(), b = (HUM.veh === 'train' ? TR().b * (isCar() ? .4 : .7) : 9) / 3.6, key = `${lat}:${b}`, m = caps.get(R) || caps.set(R, {}).get(R); if (m[key]) return m[key]; const o = new Float32Array(R.n); let v2 = 1e9; for (let i = R.n - 1; i >= 0; i--) { v2 = Math.min(v2 + 2 * b * STEP, lat / Math.max(1e-7, Math.abs(R.k[i]))); o[i] = Math.sqrt(v2) * 3.6; } return m[key] = o; }
 const capAt = q => laneOf(bendCap(), route().at(q));
-// --- the bends in the picture, drawn 1.5 times stronger than they are, because a low eye on a small screen hardly shows them. The view is drawn straight and the finishing pass slides each depth sideways: where the road will be at that depth, as a tangent
-const BEND = new Float32Array(17), SPAN = 400, dOf = i => i >= 16 ? 5000 : SPAN * i / (16 - i); let bendOn = 0, tilt = 0, course = 0, frame3 = [1, 0, 1];
+// --- the bends in the picture, drawn 1.5 times stronger than they are, because a low eye on a small screen hardly shows them. BEND: where the road will be at 17 depths, as a tangent. The view shader bends each ray by it
+const BEND = new Float32Array(17), SPAN = 400, dOf = i => i >= 16 ? 5000 : SPAN * i / (16 - i); let bendOn = 0, tilt = 0, course = 0;
 function bendNow(x0) {
-  BEND.fill(0); bendOn = 0; tilt = 0; course = 0; frame3 = [1, 0, 1]; if (!HUM.on || plane()) return; const R = route(), t0 = R.at(x0), dir = HUM.dir, h0 = laneOf(R.th, t0); let x = 0, y = 0, d = 0; course = h0;
+  BEND.fill(0); bendOn = 0; tilt = 0; course = 0; if (!HUM.on || plane()) return; const R = route(), t0 = R.at(x0), dir = HUM.dir, h0 = laneOf(R.th, t0); let x = 0, y = 0, d = 0; course = h0;
   for (let i = 1; i <= 16; i++) { const D = dOf(i); for (let j = 0; j < 4; j++) { const st = (D - dOf(i - 1)) / 4, a = laneOf(R.th, t0 - dir * (d + st / 2)) - h0; x += Math.cos(a) * st; y += Math.sin(a) * st; d += st; } BEND[i] = -.34 * Math.tanh(y * 1.5 / Math.max(x, d * .35) / .34); } // y: to the left, also for who looks back
   const f = clampN(1.25 - Math.abs(HUM.yaw), 0, 1); for (let i = 1; i <= 16; i++) { BEND[i] *= f; if (Math.abs(BEND[i]) > .002) bendOn = 1; }
   const v = speedNow(), k = laneOf(R.k, t0); if (!still) tilt = HUM.bike ? clampN(Math.atan(v * v * k / 9.81), -.16, .16) : HUM.veh === 'train' && !isCar() ? Math.sign(k) * Math.min(HUM.train === 'maglev' ? .15 : .12, Math.abs(k) * (TR().max / 3.6) ** 2 / 9.81 * .6) : 0; tilt *= -dir * f;
-  if (Math.abs(tilt) > .001) bendOn = 1; if (!bendOn) return; const hw = W / 2 / povF(), hh = Hh / 2 / povF(), lo = Math.min(...BEND), hi = Math.max(...BEND), r = Math.abs(tilt); frame3 = [(hw + (hi - lo) / 2 + hh * r) / hw, -(hi + lo) / 2, 1 + hw / hh * r]; }
+  if (Math.abs(tilt) > .001) bendOn = 1; }
 const bendFor = D => { const u = D / (D + SPAN) * 16, i = Math.min(15, Math.floor(u)); return BEND[i] + (BEND[i + 1] - BEND[i]) * (u - i); };
 // the way you look, as an angle from the east turning left; and the direction (radians to the right of where you look) and distance of a place in degrees
 const lookAt = q => { const R = route(); return R.head + laneOf(R.th, R.at(q)) + (HUM.dir > 0 ? Math.PI : 0); };

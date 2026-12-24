@@ -93,9 +93,9 @@ vec3 house(vec3 p,vec3 n,vec2 ci,float roof,vec2 hf,float h,float gp,float st,fl
 //#include japan
 #endif
 // walk the ray over the plan, lot by lot or clump by clump, and draw the nearest thing it meets
-bool field(float u,float v,float K2,vec3 d,float lim,out vec3 tc,out float Dt){
-  float au=max(abs(u),1e-4),D=max(.8,(deck>.5?7.:8.)/au),step1=0.; Dt=lim; tc=vec3(0.); vec2 o2=vec2(0.,xp),r=vec2(u*dir,dir); if(abs(r.x)<1e-4)r.x=1e-4; float rl2=dot(r,r),gust=mix(1.,2.6,rain);
-  for(int s=0;s<WALK;s++){if(D>Dt||D>900.)return Dt<lim; vec2 p=o2+r*(D+.02); if(p.y>-150.)return Dt<lim; float b=bio(p.y); vec4 ga=at(D,0); float up=eye+(v+K2*D)*D-ga.y; float hm=b==6.?6.2:b==5.?17.:b==2.?10.:b==3.?20.:b==4.?20.:b==8.?13.:b==0.?0.:plc<2.5?(b==7.?72.:14.):(b==7.?72.:25.);
+bool field(float K2,vec3 d,float lim,out vec3 tc,out float Dt){
+  float D=max(.8,sideB(deck>.5?7.:8.)),step1=0.; Dt=lim; tc=vec3(0.); vec2 o2=vec2(0.,xp),r=vec2(u*dir,dir); if(abs(r.x)<1e-4)r.x=1e-4; float rl2=dot(r,r),gust=mix(1.,2.6,rain);
+  for(int s=0;s<WALK;s++){if(D>Dt||D>900.)return Dt<lim; aim(D);o2=vec2(uo*dir,xp);r=vec2(us*dir,dir);if(abs(r.x)<1e-4)r.x=1e-4;rl2=dot(r,r); vec2 p=o2+r*(D+.02); if(p.y>-150.)return Dt<lim; float b=bio(p.y); vec4 ga=at(D,0); float up=eye+(v+K2*D)*D-ga.y; float hm=b==6.?6.2:b==5.?17.:b==2.?10.:b==3.?20.:b==4.?20.:b==8.?13.:b==0.?0.:plc<2.5?(b==7.?72.:14.):(b==7.?72.:25.);
 #if MAP==4
     hm=b==11.?0.:b==10.?25.:b==12.?16.:17.+50.*urb(p.y);
 #endif
@@ -104,17 +104,17 @@ bool field(float u,float v,float K2,vec3 d,float lim,out vec3 tc,out float Dt){
 #if MAP==4
     cs=b==11.?vec2(60.):b==10.?vec2(4.4):JC;
 #endif
-    if(!lots(b)&&b!=7.&&!(b==9.||b==12.)&&D>130.)cs*=2.; vec2 ci=floor(p/cs),nx=(ci+step(vec2(0.),r))*cs,te=(nx-o2)/r; float De=max(min(te.x,te.y),D)+.02; vec4 h=rnd4(ci); bool built=lots(b)||b==7.||b==9.||b==12.;
-    float Dm=max(.8,((ci.y+.5)*cs.y-xp)*dir); if(built)ga=at(Dm,0); float wl=ga.x-ga.y,vk=v+K2*Dm; bool got=false;
+    bool wide=!lots(b)&&b!=7.&&!(b==9.||b==12.)&&D>130.; if(wide)cs*=2.; vec2 ci=floor(p/cs),nx=(ci+step(vec2(0.),r))*cs,te=(nx-o2)/r; float De=max(min(te.x,te.y),D)+.02; if(wide){ci=ci*2.+step(.5,vec2(hs(ci+131.),hs(ci+177.)));cs*=.5;} vec4 h=rnd4(ci); bool built=lots(b)||b==7.||b==9.||b==12.;
+    float Dm=max(.8,((ci.y+.5)*cs.y-xp)*dir); if(built)ga=at(Dm,0); if(b!=0.&&b!=11.){aim(Dm);o2=vec2(uo*dir,xp);r=vec2(us*dir,dir);if(abs(r.x)<1e-4)r.x=1e-4;rl2=dot(r,r);} float wl=ga.x-ga.y,vk=v+K2*Dm; bool got=false;
     if(b==0.||b==11.){D=De;continue;}
 #if MAP==4
-    if(jp(b)){vec3 q; if(jcity(ci,h,b,u,v,d,vk,wl,ga.y,Dt,q)){tc=q;got=true;}
+    if(jp(b)){vec3 q; if(jcity(ci,h,b,d,vk,wl,ga.y,Dt,q)){tc=q;got=true;}
       // small trees between the houses, shaped pines, and bamboo where the plain narrows
       float a=hs(ci+11.); bool pd=paddy(ci,b); if(!pd&&a<(b==12.?.55:.30)&&abs(ci.x+.5)>1.){float a2=hs(ci+23.); vec2 c=(ci+vec2(a2<.5?.04:.96,fract(a2*7.)))*JC-o2; float Dc=dot(c,r)/rl2; if(Dc>1.&&Dc<Dt){float dy=-(c.x*r.y-c.y*r.x)/sqrt(rl2),z=eye+(v+K2*Dc)*Dc-ga.y; int k=b==12.&&a<.34?9:a<.10?3:0; float H=k==9?11.+4.*a2:k==3?6.+3.*a2:4.5+4.*a2,R=k==9?1.5:k==3?2.4:1.7+1.2*a2; if(z>max(wl,0.)&&abs(dy)<R*1.65&&plant(k,dy,z,H,R,h,Dc/F,d,q)){Dt=Dc;tc=q;got=true;}}}
       if(got)step1+=1.; D=De; continue;}
     if(b==10.){vec2 c=(ci+.5)*cs+(vec2(h.x,h.y)-.5)*cs*.62; if(abs(c.x)>12.&&h.z<.90){int k=h.z<.60?8:h.z<.84?0:5; float H=k==8?15.+8.*h.y:k==0?7.+5.*h.y:1.4+h.y,R=k==8?2.5:k==0?3.:1.8; vec2 e=c-o2; float Dc=dot(e,r)/rl2; if(Dc>.8&&Dc<Dt){float dy=-(e.x*r.y-e.y*r.x)/sqrt(rl2),z=eye+(v+K2*Dc)*Dc-ga.y; vec3 q; if(abs(dy)<R*1.65&&z>max(wl,0.)&&plant(k,dy,z,H,R,vec4(h.x,h.y,fract(h.z*13.7),.9),Dc/F,d,q)){if(k==0&&h.w>.86)q*=vec3(1.9,.72,.45);Dt=Dc;tc=q;got=true;}}} D=De; continue;}
 #endif
-    if(lots(b)){vec4 l=lot(ci); float occ=b==8.?.62:.95; vec3 ro=vec3(-l.x,eye-ga.y,xp-l.y),rd=vec3(u*dir,vk,dir);
+    if(lots(b)){vec4 l=lot(ci); float occ=b==8.?.62:.95; vec3 ro=vec3(uo*dir-l.x,eye-ga.y,xp-l.y),rd=vec3(us*dir,vk,dir);
       if(l.w>.5&&h.x<occ){vec2 hf=vec2(4.9+1.5*h.y,6.6+1.7*h.z); bool gb=hs(ci+37.)<.45; float ht=hs(ci+21.)<(plc<2.5?.16:.14)?5.7:2.85,sl=plc<2.5?.42:.32,gp=(hs(ci+3.)<.5?-1.:1.)*4.2; vec3 n1,n2; float a=hull(ro,rd,hf,0.,ht,gb?sl:0.,1.,n1),c=hull(ro,rd,hf+vec2(.55),ht-.05,ht-sl*.0,sl,gb?1.:0.,n2);
         if(a>0.&&a<Dt&&(c<0.||a<c)){vec3 q=ro+rd*a;if(q.y>wl){Dt=a;tc=house(q,n1,ci,0.,hf,ht,gp,l.z,a,d,gb);got=true;}} else if(c>0.&&c<Dt){vec3 q=ro+rd*c;if(q.y>wl){Dt=c;tc=house(q,n2,ci,1.,hf,ht,gp,l.z,c,d,gb);got=true;}}
         if(D<170.&&hs(ci+77.)<.55){vec3 rc=ro-vec3(l.z*(hf.x+3.4),0.,gp),n3; float cb=hull(rc,rd,vec2(2.2,.88),.28,.86,.0001,0.,n3),cc=hull(rc+vec3(l.z*-.15,0.,0.),rd,vec2(1.45,.80),.8,.95,.55,0.,n3); vec3 n4; cb=hull(rc,rd,vec2(2.2,.88),.28,.86,.05,0.,n4); float cm=cb>0.&&(cc<0.||cb<cc)?cb:cc; if(cm>0.&&cm<Dt){vec3 q=rc+rd*cm; if(q.y>wl-.6){Dt=cm; got=true; float cr=hs(ci+81.); vec3 pa=cr<.4?L(.88,.88,.88):cr<.6?L(.13,.13,.15):cr<.8?L(.50,.52,.55):cr<.9?L(.55,.12,.10):L(.16,.24,.40); bool cab=cm==cc&&cm!=cb; vec3 nn=cab?n3:n4;nn.xz*=dir;vec3 k=pa*(sunC*max(dot(nn,S),0.)+amb*(.6+.4*max(nn.y,0.)))+sky(normalize(reflect(d,nn)+vec3(0.,.15,0.)),false)*.12; if(cab&&nn.y<.9&&q.y<1.38)k=L(.06,.08,.10)*amb+sky(normalize(vec3(-d.x,.3,d.z)),false)*.35; if(!cab&&q.y<.62&&length(vec2(min(abs(q.x-1.35),abs(q.x+1.35)),q.y-.34))<.34)k=L(.05,.05,.06)*amb; tc=k;}}}}
@@ -125,7 +125,7 @@ bool field(float u,float v,float K2,vec3 d,float lim,out vec3 tc,out float Dt){
         else if(b==8.){if(a<.16){k=3;H=8.+4.*a2;R=3.2;}else if(a<.52){k=0;H=4.5+3.5*a2;R=2.4+1.6*a2;}else if(a>.95){k=1;H=6.;R=1.8;}}
         else{if(a<.24){k=1;H=j==1?9.+6.*a2:13.+9.*a2;R=1.75;}else if(a<.68){k=0;H=4.8+4.6*a2;R=2.5+1.7*a2;}else if(a<.74){k=6;H=7.+4.*a2;R=.85;}}
         if(k<0)continue; vec2 c=vec2(X,Z)-o2; float Dc=dot(c,r)/rl2; if(Dc<1.||Dc>Dt)continue; float dy=(c.x*r.y-c.y*r.x)/sqrt(rl2); dy=-dy; if(abs(dy)>R*1.7)continue; float z=eye+(v+K2*Dc)*Dc-ga.y; if(z<max(wl,0.))continue; vec3 q; dy+=sin(t*1.2+a*40.+z*.12)*.0014*z*z*gust*.12; if(plant(k,dy,z,H,R,vec4(a,a2,fract(a*7.3+a2),fract(a2*9.1+a*3.)),Dc/F,d,q)){Dt=Dc;tc=q;got=true;}}
-    }else if(b==7.){float skip=(xp>-2000.||p.y>-1500.)?26.:12.; if(h.x>.22&&abs((ci.x+.5)*32.)>skip){vec2 c=(ci+.5)*cs,hf=vec2(11.5+2.*h.y,14.+3.*h.z); float dn=plc<2.5?smoothstep(-5600.,-6300.,p.y)*smoothstep(-8800.,-7600.,p.y):smoothstep(-20200.,-21000.,p.y)*smoothstep(-24300.,-23200.,p.y),H=6.+9.*h.w+dn*(8.+58.*h.w*h.w*h.y); vec3 n; float a=hull(vec3(-c.x,eye-ga.y,xp-c.y),vec3(u*dir,vk,dir),hf,0.,H,.0001,0.,n); if(a>0.&&a<Dt){vec3 q=vec3(-c.x,eye-ga.y,xp-c.y)+vec3(u*dir,vk,dir)*a; if(q.y>wl){Dt=a; got=true; vec3 al=plc<2.5?mix(L(.92,.89,.83),h.z<.4?L(.93,.76,.68):L(.70,.84,.84),step(.55,h.y)*.8):mix(L(.86,.81,.72),mix(L(.62,.44,.36),L(.70,.72,.73),h.z),step(.5,h.y)); tc=n.y>.5?L(.66,.65,.62)*(.8+.3*ns(q.xz*.8))*(sunC*S.y+amb):wall(vec2(abs(n.x)>.5?q.z+hf.y:q.x+hf.x,q.y),H,ci,al,vec3(n.x*dir,n.y,n.z*dir),d,a,step(.72,h.z)*dn);}}}
+    }else if(b==7.){float skip=(xp>-2000.||p.y>-1500.)?26.:12.; if(h.x>.22&&abs((ci.x+.5)*32.)>skip){vec2 c=(ci+.5)*cs,hf=vec2(11.5+2.*h.y,14.+3.*h.z); float dn=plc<2.5?smoothstep(-5600.,-6300.,p.y)*smoothstep(-8800.,-7600.,p.y):smoothstep(-20200.,-21000.,p.y)*smoothstep(-24300.,-23200.,p.y),H=6.+9.*h.w+dn*(8.+58.*h.w*h.w*h.y); vec3 n; float a=hull(vec3(uo*dir-c.x,eye-ga.y,xp-c.y),vec3(us*dir,vk,dir),hf,0.,H,.0001,0.,n); if(a>0.&&a<Dt){vec3 q=vec3(uo*dir-c.x,eye-ga.y,xp-c.y)+vec3(us*dir,vk,dir)*a; if(q.y>wl){Dt=a; got=true; vec3 al=plc<2.5?mix(L(.92,.89,.83),h.z<.4?L(.93,.76,.68):L(.70,.84,.84),step(.55,h.y)*.8):mix(L(.86,.81,.72),mix(L(.62,.44,.36),L(.70,.72,.73),h.z),step(.5,h.y)); tc=n.y>.5?L(.66,.65,.62)*(.8+.3*ns(q.xz*.8))*(sunC*S.y+amb):wall(vec2(abs(n.x)>.5?q.z+hf.y:q.x+hf.x,q.y),H,ci,al,vec3(n.x*dir,n.y,n.z*dir),d,a,step(.72,h.z)*dn);}}}
       vec2 c=vec2(ci.x*32.+(mod(abs(ci.x),2.)<.5?7.4:24.6),(ci.y+.2+.6*h.w)*cs.y)-o2; float Dc=dot(c,r)/rl2; if(Dc>1.&&Dc<Dt&&abs(c.x)>7.){float dy=-(c.x*r.y-c.y*r.x)/sqrt(rl2),z=eye+(v+K2*Dc)*Dc-ga.y; vec3 q; if(z>max(wl,0.)&&plant(1,dy,z,plc<2.5?8.+5.*h.z:14.+8.*h.z,plc<2.5?2.6:1.8,h,Dc/F,d,q)){Dt=Dc;tc=q;got=true;}}
     }else{int k=-1; vec2 c=(ci+.5)*cs+(vec2(h.x,h.y)-.5)*cs*.62; float ax=abs(c.x),H=1.,R=1.; float ck=b==3.?13.:b==4.?13.5:b==2.?17.:9.5;
       if(ax>ck){if(b==2.){float ham=smoothstep(.68,.72,ns(c*.0062+2.)); if(ham>.5&&h.z>.2){k=h.w>.85?1:0;H=5.+4.*h.y;R=3.4;}else if(ax<42.&&h.z>.62){k=h.w>.80?1:0;H=k==1?3.8:2.6+2.2*h.y;R=k==1?1.9:2.1+1.2*h.x;}}

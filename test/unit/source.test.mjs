@@ -13,3 +13,4 @@ for (const s of S) test(`map ${s.name}: complete and consistent data`, () => {
   const g = makeGrid(p), i = g.x.findIndex(v => v > 0); assert.ok(g.z[i - 1] > 0 && g.z[i - 1] < 1.2, 'the sand starts dry: ' + g.z[i - 1]); assert.ok(g.z[i] < 0 && g.z[i] > -.6);
   if (s.bore) assert.ok(s.bore[0] > s.bore[1] && s.bore[1] > s.to);
 });
+test('bends are made by the rays, never by sliding the finished picture (that left ghosts of trees in the sky)', () => { const g = n => src(`shaders/${n}.glsl`); assert.ok(!/\bbg\[|\bbn\b/.test(g('post')), 'post.glsl'); assert.match(g('view'), /void aim\(float D\)/); for (const n of ['landscape', 'real', 'japan', 'marks']) assert.ok(!/(field|jcity|jmarks)\([^)]*float u,/.test(g(n)), n + ' takes the ray from aim()'); });
