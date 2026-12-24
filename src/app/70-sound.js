@@ -14,7 +14,7 @@ for (const e of ['pointerdown', 'keydown', 'pageshow']) addEventListener(e, () =
 document.addEventListener('visibilitychange', () => { if (snd && sndOn) document.hidden ? snd.A.suspend() : snd.A.resume(); });
 // how much of the wave is heard, 0 to 1. It starts as a far rumble some kilometres away; roar() is the part that shakes the ground
 const heardWave = () => { const g = waveGap(); return Math.min(1, Math.max(roarV * 1.25, !g || g.d > 9000 ? 0 : .34 * Math.exp(-Math.max(0, g.d) / 2400) * clampN(crestNow() / 6, .25, 1))); };
-const crestNow = () => { const f = frontKm(S.k); return f == null ? 0 : waterTop(f + .3) - lin(f + .3); };
+const crestNow = () => { const f = frontKm(S.k); return f == null ? 0 : depthAt(Math.min(N, S.k), f + .3); };
 // wind of the wave where you are, 0 to 1 (1 is hurricane force and beyond)
 const galeNow = (fl, x) => { if (HUM.veh === 'train' && portalKm != null && inTunnel(x)) return 0; const a = fl?.gust || waveAir(x, lin(x) + 2); return clampN(Math.hypot(a.mu ?? a.u, a.mw ?? a.w) / 45, 0, 1); };
 function soundState() {
@@ -25,4 +25,4 @@ function soundState() {
 }
 function thunder() { if (snd && snd.A.state === 'running') snd.thunder(); }
 function soundTick() { if (!snd || snd.A.state !== 'running') return; if (HUM.phase !== 'run' || !S.playing || !res) { snd.hush(); return; } snd.update(soundState()); }
-const shp = new Float32Array(160 * 3 * 4); 
+const shp = new Float32Array(160 * 8 * 4); 

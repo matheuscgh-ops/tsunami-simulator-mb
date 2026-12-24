@@ -4,11 +4,14 @@ float h(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((
 vec3 T(vec2 u){return textureLod(I,clamp(u,.001,.999),0.).rgb;}
 // bends of the road: the picture was drawn straight, with the depth of each point in alpha (0 near, 1 sky). k: depth from 0 to 16; gives the place in the straight picture
 vec2 sr(vec2 s,float k){int i=int(min(k,15.));float g=mix(bg[i],bg[i+1],k-float(i)),r=bf.z*mix(smoothstep(0.,4.,k),1.,bf.w),c=cos(r),n=sin(r);vec2 q=vec2(s.x*c-s.y*n-g,s.x*n+s.y*c);return vec2((q.x-bx.y)/bx.x/bf.x,q.y/bx.z/bf.y)*.5+.5;}
-float dep(vec2 w){return texelFetch(I,ivec2(clamp(w,.001,.999)*Ri),0).a*16.;}
+float dep(vec2 w){float a=texelFetch(I,ivec2(clamp(w,.001,.999)*Ri),0).a;return a*a*16.;}
 float hard=0.; // at the edge between near and far the neighbours must not mix, or the outline of what was there stays in the air
 vec2 edge(vec2 w){float a=dep(w),m=0.;for(int i=0;i<4;i++)m=max(m,abs(dep(w+vec2(i<2?-.8:.8,i%2==0?-.8:.8)/Ri)-a));if(m>1.2){hard=1.;return(floor(w*Ri)+.5)/Ri;}return w;}
-vec2 road(vec2 uv){vec2 s=(uv-.5)*2.*bf.xy,p=sr(s,16.);float pk=0.,pf=9.,deep=dep(p);for(int i=0;i<=40;i++){float k=float(i)*.4;vec2 w=sr(s,k);float a=dep(w),f=a-k;if(f<=0.){if(pf>0.&&pf-f<1.4)return sr(s,mix(pk,k,pf/(pf-f)));vec2 w2=sr(s,a);if(abs(dep(w2)-a)<.15)return w2;}
-  if(a>deep){deep=a;p=w;}pk=k;pf=f;}return p;} // past the edge of something near, what is behind it is not in the picture: the farthest thing around fills the gap
+vec2 road(vec2 uv){ // k runs from near to far; a hole behind something near takes what is right beside it at that depth, or the farthest thing around
+  vec2 s=(uv-.5)*2.*bf.xy,p=sr(s,16.),p0=p,pw=p;float kl=16.,pk=0.,pf=9.,deep=dep(p);for(int i=0;i<=40;i++){float k=float(i)*.4;vec2 w=sr(s,k);float a=dep(w),f=a-k;if(f<=0.){if(pf>0.&&pf-f<1.4)return sr(s,mix(pk,k,pf/(pf-f)));vec2 w2=sr(s,a);if(abs(dep(w2)-a)<.15)return w2;if(pf>0.&&pf<3.&&i>0&&pk+pf<15.5)return pw;}
+  if(a>=deep-.02){deep=a;p=w;kl=k;}pk=k;pf=f;pw=w;}
+  if(deep>15.9&&kl<15.9){float a=kl,b=kl+.4;for(int i=0;i<5;i++){float m=(a+b)*.5;if(dep(sr(s,m))>15.9)a=m;else b=m;}p=sr(s,a);vec2 m=2.*p-p0;if(m.x>.002&&m.x<.998&&dep(m)>15.9)return m;} // sky: mirrored at the edge, so the clouds go on without repeating
+  return p;} // past the edge of something near, what is behind it is not in the picture: the farthest thing around fills the gap
 float lm(vec3 c){return dot(c,vec3(.30,.59,.11));}
 void main(){vec2 uv=gl_FragCoord.xy/Rs,px=1./Ri; float as=Rs.x/Rs.y,dr=0.;
   // drops of water on the lens

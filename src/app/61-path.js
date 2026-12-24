@@ -12,7 +12,7 @@ function spans() {
 const spanAt = (q, room = 0) => spans().find(s => q > s.a - s.r - room && q < s.b + s.r + room);
 // height of the path at q; the ramp starts on the ground and never goes below it
 function footZ(q) { const g = landZ(q); let h = g; for (const s of spans()) { const d = Math.max(s.a - q, q - s.b); if (d >= s.r) continue; const e = q < s.a ? s.a - s.r : s.b + s.r; h = Math.max(h, d <= 0 ? s.H : s.H + (lin(e) - s.H) * d / s.r); } return h; }
-const wetOver = (k, q) => { const d = depthAt(k, q); return d > 0 ? lin(q) + d - footZ(q) : 0; }; // water above your feet, on the ground or on the bridge
+const wetOver = (k, q) => { const d = depthAt(k, q); return coast() ? overLand(k, q) : d > 0 ? lin(q) + d - footZ(q) : 0; }; // water above your feet, on the ground or on the bridge
 // Road bicycle, rider on the drops: 83 kg in all, drag area 0.32 m2, rolling 0.004, 2.5% lost in the chain. On the flat that is 34 km/h with 200 W, 44 with 400 W and 61 with 1,000 W.
 // Breath: up to 280 W can be held; above that the rider spends a reserve of 20 kJ, which comes back when easing off.
 // Where the mountain is steeper than 8%, the road goes up it in bends, so the ground gained is less than the road covered.

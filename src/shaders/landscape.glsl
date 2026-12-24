@@ -1,5 +1,6 @@
 // ---- Florida (plc 2) and Los Angeles (plc 3): what grows or stands at each point of the line
 // 0 water, 1 suburb, 2 saw-grass marsh, 3 cypress swamp, 4 pine flatwoods, 5 chaparral, 6 high desert, 7 city, 8 desert town
+#if REAL==0
 #if MAP==4
 float jbio(float x);
 vec3 jground(vec2 q,float b,float D,float gr,float n1,float n2);
@@ -19,7 +20,9 @@ float urbL(float x){return urb(x);}
 #else
 float urbL(float x){return 0.;}
 #endif
+#endif
 vec4 rnd4(vec2 c){return texelFetch(NZ,ivec2(mod(c*vec2(17.,31.)+vec2(5.,11.),289.)),0);} // four random numbers for a plot of land
+#if REAL==0
 bool lots(float b){return b==1.||b==8.;}
 // plan of one house lot: centre across and along, side of the street (+1 or -1)
 vec4 lot(vec2 c){float ev=1.-mod(abs(c.x),2.);return vec4(c.x*32.+(ev>.5?19.:13.),c.y*20.+10.,ev>.5?-1.:1.,step(.5,mod(c.y,9.)));}
@@ -58,6 +61,7 @@ float canopy(vec2 q,float D){float b=bio(q.y);
   return jcanopy(q,b)*smoothstep(110.,260.,D)*smoothstep(12.,22.,abs(q.x));
 #endif
   float h=b==3.?12.:b==4.?9.:lots(b)?5.:b==7.?8.:0.; if(b==2.)h=7.*smoothstep(.66,.74,ns(q*.0062+2.)); if(h<=0.)return 0.; return h*smoothstep(110.,240.,D)*smoothstep(12.,20.,abs(q.x))*(.45+.75*ns(q*.085)+.25*ns(q*.31));}
+#endif
 vec3 woodL(vec3 c){return c*(sunC*clamp(-S.z+.2,.08,1.)*.6+amb*.85);}
 // one plant facing you. dy: metres from its stem, z: height above ground
 bool plant(int k,float dy,float z,float H,float R,vec4 h,float fw,vec3 d,out vec3 tc){vec2 q=vec2(dy,z); tc=vec3(0.); if(z<0.||z>H*1.25||abs(dy)>R*1.6)return false;
@@ -67,7 +71,7 @@ bool plant(int k,float dy,float z,float H,float R,vec4 h,float fw,vec3 d,out vec
     float fr=abs(fract((an+ra*ra*(plc>2.5?.06:.12)*sign(e.x)+.05*sin(t*1.7+h.x*20.+ra))*(plc>2.5?2.2:1.6)+h.x)-.5),lf=.5-.49*(1.-.8*ra/R); if(ra<R&&fr>lf&&e.y>-R*.72&&(fw>.03||ns(vec2(ra*9.,an*3.))>.22||fr>.485)){tc=leafy(mix(vec3(.10,.19,.06),vec3(.48,.56,.25),.5+.5*sin(an*7.)+.2*step(.485,fr)),d,1.,.8);return true;} return false;}
   if(k==2){float tw=.12+.42*exp(-z*.9)*(1.+.3*sin(dy*30.)); float w=R*pow(max(0.,1.-z/H),.36)*(.72+.5*ns(vec2(z*.55+h.x*20.,h.y*9.)))*smoothstep(.20,.62,z/H+.10*(h.z-.5)),br=fract(z*.62+abs(dy)*.12+h.x*7.),hol=ns(q*vec2(1.5,1.9)+h.x*50.)*.55+ns(q*vec2(4.6,5.2)+h.y*30.)*.30+ns(q*13.)*.15*smoothstep(.12,.03,fw)+.10*br; hol+=.10*ns(vec2(abs(dy)*.8,z*2.6-abs(dy)*.9)+h.x*9.)-.05; if(abs(dy)<w*(.55+.8*hol)&&hol>.47){tc=leafy(ramp(vec3(.09,.13,.06),mix(vec3(.24,.34,.14),vec3(.33,.42,.19),h.z),vec3(.56,.67,.35),(hol-.26)*1.6*(.60+.55*z/H)+.12),d,z/H,smoothstep(.5,1.,abs(dy)/max(w,.1)));return true;} if(z<H*.95&&abs(dy)<tw*(1.-.75*z/H)+fw*.35){tc=woodL(L(.56,.53,.48)*(.5+.6*ns(vec2(dy*12.,z*.7))));return true;} return false;}
   if(k==3){float c0=H*.62,e=length(vec2(dy/R,(z-H*.80)/(H*.22)))+(ns(q*.9+h.x*60.)-.5)*.9+(ns(q*3.1+h.y*9.)-.5)*.45; if(e<.86&&z>c0*.86){tc=leafy(needle(q*1.3+h.x*30.,h.y*20.,.55+.65*smoothstep(H*.62,H,z),fw)*vec3(1.05,1.08,.9),d,z/H,smoothstep(.4,.86,e));return true;} if(z<H*.93&&abs(dy-.02*z*(h.z-.5))<.17*(1.-.6*z/H)+fw*.35){tc=woodL(L(.50,.37,.29)*(.55+.6*ns(vec2(dy*11.,z*2.2))));return true;} return false;}
-#if MAP==4
+#if MAP==4||REAL==1
   if(k==8){float sk2=z/H,w=R*pow(max(0.,1.-sk2),.62)*smoothstep(.16,.34,sk2),ph=z*.75+abs(dy)*.5+h.x*7.; if(z<H&&abs(dy)<w*(.70+.30*fract(ph))+(ns(q*3.+h.x*40.)-.5)*.8*step(.2,sk2)){tc=leafy(needle(q*1.2+h.x*30.,h.y*20.,(.50+.50*fract(ph))*(.50+.70*sk2),fw)*mix(vec3(.82,.95,.80),vec3(1.05,.98,.72),h.z),d,sk2,smoothstep(.5,1.,abs(dy)/max(w,.1)));return true;} if(z<H*.5&&abs(dy)<.26*(1.-sk2)+fw*.3){tc=woodL(L(.44,.31,.24)*(.5+.6*ns(vec2(dy*14.,z*.8))));return true;} return false;}
   if(k==9){float b0=dy-pow(z/H,2.2)*R*.9*(h.x-.5)*2.; if(z<H&&abs(b0)<.07+fw*.35){tc=woodL(mix(L(.42,.56,.26),L(.62,.64,.34),h.z)*(.75+.35*step(.08,fract(z*2.6))));return true;} float w=R*smoothstep(.34,.70,z/H)*smoothstep(1.06,.86,z/H); if(abs(b0)<w&&ns(vec2(b0*2.6+z*.8,z*2.2-b0)+h.x*50.)*.6+ns(vec2(b0*7.,z*6.)+h.y*9.)*.4>.44+.25*abs(b0)/max(w,.1)){tc=leafy(mix(vec3(.24,.36,.10),vec3(.62,.72,.30),ns(q*3.+h.x*9.)),d,z/H,.9);return true;} return false;}
 #endif
@@ -77,6 +81,7 @@ bool plant(int k,float dy,float z,float H,float R,vec4 h,float fw,vec3 d,out vec
 // solid with four walls and a roof that slopes on four sides (or two when g is 1); returns the distance along the ray
 float hull(vec3 ro,vec3 rd,vec2 hf,float y0,float h,float s,float g,out vec3 n){float t0=-1e9,t1=1e9; n=vec3(0.); for(int i=0;i<10;i++){vec3 N;float o; if(i==0){N=vec3(1.,0.,0.);o=hf.x;}else if(i==1){N=vec3(-1.,0.,0.);o=hf.x;}else if(i==2){N=vec3(0.,0.,1.);o=hf.y;}else if(i==3){N=vec3(0.,0.,-1.);o=hf.y;}else if(i==4){N=vec3(0.,-1.,0.);o=-y0;}else if(i==5){N=vec3(s,1.,0.);o=h+s*hf.x;}else if(i==6){N=vec3(-s,1.,0.);o=h+s*hf.x;}else if(g>.5)break;else if(i==7){N=vec3(0.,1.,s);o=h+s*hf.y;}else if(i==8){N=vec3(0.,1.,-s);o=h+s*hf.y;}else break;
     float dn=dot(N,rd),d0=o-dot(N,ro); if(abs(dn)<1e-6){if(d0<0.)return -1.;continue;} float q=d0/dn; if(dn>0.)t1=min(t1,q);else if(q>t0){t0=q;n=N;}} n=normalize(n); return t0<t1&&t0>0.?t0:-1.;}
+#if REAL==0
 vec3 house(vec3 p,vec3 n,vec2 ci,float roof,vec2 hf,float h,float gp,float st,float D,vec3 d,bool gable){float fw=D/F,det=smoothstep(.30,.05,fw); vec3 nv=vec3(n.x*dir,n.y,n.z*dir),li=sunC*max(dot(nv,S),0.)+amb*(.72+.28*n.y); float night2=step(.42,hs(ci+61.))*max(night,rain*.5);
   if(roof>.5){vec3 c=roofC(ci); float u1=abs(n.x)>abs(n.z)?p.x:p.z,v1=abs(n.x)>abs(n.z)?p.z:p.x; c*=.82+.30*ns(vec2(v1*1.1,u1*2.4)+ci); c*=1.-.28*det*smoothstep(.65,1.,fract(u1*3.1))-.10*det*step(.5,hs(floor(vec2(v1*2.6,u1*3.1)))); if(n.y<-.5||n.y<.05){c=L(.90,.89,.86);} else if(plc>2.5&&hs(ci+71.)>.80&&n.x*st<-.05&&abs(p.z)<4.4&&p.y>h+.35)c=mix(L(.07,.10,.20),L(.30,.33,.40),step(.93,max(fract(p.z*.9),fract(p.x*.9))))+sky(normalize(reflect(d,nv)+vec3(0.,.3,0.)),false)*.10; return c*li+c*beam(d.xy/max(d.z,.05),D)*.5;}
   vec3 c=wallC(ci)*(.86+.18*ns(p.xy*vec2(.7,.5)+p.z*.7)); bool fr=n.x*st>.5; float a1=abs(n.x)>.5?p.z:p.x; c*=1.-.10*det*step(.88,fract((abs(n.x)>.5?p.z:p.x)*3.))*step(.6,hs(ci+41.)); c*=1.-.35*smoothstep(.5,0.,h-p.y)*step(0.,h-p.y); c=mix(c,c*.7,smoothstep(.5,.1,p.y)*.6);
@@ -132,3 +137,4 @@ bool field(float u,float v,float K2,vec3 d,float lim,out vec3 tc,out float Dt){
       if(k>=0){vec2 e=c-o2; float Dc=dot(e,r)/rl2; if(Dc>.8&&Dc<Dt){float dy=-(e.x*r.y-e.y*r.x)/sqrt(rl2); if(abs(dy)<R*1.65){float z=eye+(v+K2*Dc)*Dc-ga.y; vec3 q; dy+=sin(t*1.2+h.x*40.+z*.12)*.0014*z*z*gust*.12; if(z>max(wl,0.)&&plant(k,dy,z,H,R,hh,Dc/F,d,q)){Dt=Dc;tc=q;got=true;}}}}}
     if(got)step1+=1.; D=De;}
   return Dt<lim;}
+#endif

@@ -4,7 +4,7 @@ A tsunami simulator and escape game that runs in the browser. Pick a wave, watch
 
 Escape on foot, by road bicycle, car, train or plane (Cessna 150, A320, F-22). On foot, by bicycle or by car you can climb evacuation towers, concrete buildings and (at your own risk) phone towers. Buildings open up in a cutaway: stairs level by level, lifts above five floors, and real skyscrapers. When the water catches you, a small rigid-body scene takes over. The wave also moves the air around it, and houses, trees and turbulence slow it down on land.
 
-Maps: Bertioga to Suzano (Brazil), Ocean Shores to Seattle, Miami Beach to Naples, Venice Beach to Lake Los Angeles, and Osaka through Kyoto and Lake Biwa to Hikone (Japan).
+Maps: Bertioga to Suzano (Brazil), Ocean Shores to Bellevue, Miami Beach to Naples, Venice Beach to Lake Los Angeles, and Osaka through Kyoto and Lake Biwa to Hikone (Japan).
 
 Play it at <https://matheuscgh-ops.github.io/tsunami-simulator-mb/>. The build writes `dist/index.html`: one file, no runtime dependencies.
 
@@ -42,8 +42,12 @@ Set `CHROME=/path/to/chrome` to test with a browser other than the one Playwrigh
 
 ## Bends and weather
 
-The cut is straight. `61-route.js` lays the real road along it and gives the bend, the safe speed and, in Washington, a way by land round Grays Harbor and Puget Sound. The view is drawn straight with its depth in alpha, and `post.glsl` slides each depth sideways. `72-weather.js` holds the rain level and the low cloud layer.
+The cut is straight. `61-route.js` lays the real road along it and gives the bend, the safe speed and, in Washington, a way by land round Grays Harbor and Puget Sound.
+
+`61-land.js` holds the land along that road (`src/data/land.json`): height of the road every 250 m, height and use of the land at 90, 350, 1100 and 3000 m on each side, and the skyline of the mountains every 4 km. Only the active map is unpacked. Each frame sends the shader a small table with what lies ahead, dense near and sparse far. `real.glsl` builds the houses, blocks, trees and hills from it: solid up to about 900 m, simple shapes up to 3 km, and a flat skyline beyond. Columns with nothing tall enough to be seen are skipped.
+
+The view is drawn straight with its depth in alpha, and `post.glsl` slides each depth sideways. `72-weather.js` holds the rain level and the low cloud layer.
 
 ## Data
 
-Terrain from SRTM and USGS 3DEP, sea floor from GEBCO 2020, read through OpenTopoData. Roads © OpenStreetMap contributors (ODbL), read through OSRM; the heights of the Washington road over the water stretches of the cut are estimates. This is not a hazard map.
+Terrain from SRTM and USGS 3DEP, sea floor from GEBCO 2020, read through OpenTopoData. Roads © OpenStreetMap contributors (ODbL), read through OSRM; heights along the Washington road from the AWS Terrain Tiles (USGS 3DEP, SRTM and others) and Open-Elevation; land use and bridges © OpenStreetMap contributors. Single houses, buildings and trees are made up. This is not a hazard map.

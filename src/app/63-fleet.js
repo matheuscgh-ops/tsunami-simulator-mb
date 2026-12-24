@@ -19,7 +19,7 @@ const TR = () => FLEET[HUM.train], isCar = () => HUM.veh === 'train' && !!TR().c
 // Constant acceleration, then constant power, always within the speed the bends allow (61-route); air drag (more in the tunnel), gravity on the grade, gentle braking into the station
 function trainPlan(k0, q0 = RAIL.from, v0 = 0, halt = false) {
   const T = TR();   if (portalKm == null) { if (site.flat) { tubes = []; bore = null; portalKm = exitKm = -1e9; } else { findTubes(); boreFlow(); } } const pos = new Float32Array(N + 1).fill(q0), spd = new Float32Array(N + 1), kA = arguments.length > 1 ? k0 : 0; let q = q0, v = v0, caught = null, endK = null, grip = 1, over = 0; const R = route(), top = bendCap(), end = R.at(RAIL.to) / 1000, lim = T.car ? .3 : .6; // water over the deck at which a car floats (Shand and others 2011), and a train leaves the rails
-  const surf = (k, p) => { const d = depthAt(k, p); return d > .3 ? lin(p) + d : -1e4; };
+  const surf = (k, p) => { if (coast()) { const o = overLand(k, p); return o > .05 ? landZ(p) + o : -1e4; } const d = depthAt(k, p); return d > .3 ? lin(p) + d : -1e4; };
   for (let k = kA; k <= N; k++) {
     pos[k] = q; spd[k] = v; const tail = Math.min(0, q + RAIL.len);
     if (caught == null) { const open = tail > portalKm || q <= RAIL.top; over = open ? Math.max(0, surf(k, q <= RAIL.top ? q : tail) - railZ(tail)) : 0; grip = over > lim * .5 ? grip - Math.min(.75, (over / lim - .5) * .5) : Math.min(1, grip + .1); if (open ? grip <= 0 : bore.L[k] > 1 && bore.L[k] >= (portalKm - tail) * 1000) caught = k; }

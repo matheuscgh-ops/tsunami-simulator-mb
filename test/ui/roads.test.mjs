@@ -3,16 +3,24 @@ import assert from 'node:assert/strict';
 import { open, ready, go, start, close } from './browser.mjs';
 let p; before(async () => { p = await open(); await ready(p); }); after(close);
 test('Washington goes by land: no water over the road before the wave, for any vehicle', async () => {
-  for (const [v, k] of [['foot'], ['bike'], ['car', 'corolla'], ['train', 'n700']]) { await go(p, 1, v, k); const bad = await p.evaluate(() => { const o = []; for (let q = -.05; q > -223.2; q -= .05) if (T.lin(q) + T.depthAt(0, q) > T.landZ(q) - .01 && T.depthAt(0, q) > .02) o.push(q.toFixed(2)); return [o.slice(0, 5), T.spans().length]; }); assert.deepEqual(bad, [[], 0], v); }
+  for (const [v, k] of [['foot'], ['bike'], ['car', 'corolla'], ['train', 'n700']]) { await go(p, 1, v, k); const bad = await p.evaluate(() => { const o = []; for (let q = -.05; q > -233.8; q -= .05) if (T.lin(q) + T.depthAt(0, q) > T.landZ(q) - .01 && T.depthAt(0, q) > .02) o.push(q.toFixed(2)); return [o.slice(0, 5), T.spans().length]; }); assert.deepEqual(bad, [[], 0], v); }
 });
 test('the plane still flies over the bay of the cut', async () => { await go(p, 1, 'plane'); assert.ok(await p.evaluate(() => T.landZ(-15) < -1 && T.longer(-15) === 1)); });
-test('distances in Washington are those of the road', async () => { await go(p, 1, 'car', 'corolla'); const d = await p.evaluate(() => [T.roadKm(-27.5), T.roadKm(-223.2)]); assert.ok(Math.abs(d[0] - 32.8) < .5, d[0]); assert.ok(d[1] > 225 && d[1] < 235, d[1]); });
+test('distances in Washington are those of the road', async () => { await go(p, 1, 'car', 'corolla'); const d = await p.evaluate(() => [T.roadKm(-27.5), T.roadKm(-234)]); assert.ok(Math.abs(d[0] - 34.4) < .5, d[0]); assert.ok(d[1] > 246 && d[1] < 249, d[1]); });
+test('Washington: the picture and the way agree, the land stays under the road and bridges have no shelter', async () => {
+  await go(p, 1, 'car', 'corolla'); const r = await p.evaluate(() => { const L = T.landOf(), o = { back: 0, bridge: 0, uses: new Set(), high: 0 }; for (let q = -1; q > -233.8; q -= .25) { o.back = Math.max(o.back, Math.abs(T.qx(T.wx(q)) - q)); if (T.landZ(q) < 1) o.low = q; } L.use.forEach(u => o.uses.add(u)); o.high = Math.max(...L.road); const a = T.qx(-236000); o.bridge = T.shelters().filter(s => Math.abs(s.q - a) < .2).length; return { ...o, uses: o.uses.size, plane: (T.HUM.veh = 'plane', T.overLand(0, -15)) }; });
+  assert.ok(r.back < .002, 'there and back ' + r.back); assert.equal(r.low, undefined); assert.equal(r.bridge, 0); assert.equal(r.uses, 8); assert.ok(r.high > 100 && r.high < 200, r.high); assert.ok(r.plane > 1);
+});
+test('Washington: the distance to the wave is counted along the road, from the water over it', async () => {
+  await go(p, 1, 'foot'); await p.evaluate(() => { T.HUM.lead = 6; }); await start(p); const r = await p.evaluate(() => { const c = T.HUM.caught; T.S.playing = false; return [14, 5, 0].map(d => { T.S.k = c - d; return T.waveGap().d; }); });
+  assert.ok(r[0] > r[1] && r[1] > 40 && r[2] < 40, String(r));
+});
 test('nobody takes a bend faster than it allows', async () => {
   for (const [s, v, k] of [[1, 'car', 'corvette'], [1, 'train', 'maglev'], [3, 'train', 'n700'], [2, 'car', 'veyron'], [0, 'car', 'gallardo']]) { await go(p, s, v, k); await start(p); const r = await p.evaluate(() => { let w = 0, top = 0, bend = 0; for (let k = Math.ceil(T.HUM.runK) + 1; k < 2519; k++) { const q = T.HUM.pos[k], u = T.HUM.spd[k]; if (T.HUM.caught != null && k >= T.HUM.caught) break; w = Math.max(w, u - T.capAt(q)); top = Math.max(top, u); bend = Math.max(bend, (u / 3.6) ** 2 * Math.abs(T.bendAt(q))); } return [w, top, bend]; }); assert.ok(r[0] < 6, `${s} ${k}: ${r}`); assert.ok(r[1] > 80); assert.ok(r[2] < 6, 'lateral pull ' + r[2]); }
 });
 test('trains turn wide, roads turn tighter, tunnels are straight', async () => {
   const tight = () => p.evaluate(() => { let m = 0; for (const k of T.route().k) m = Math.max(m, Math.abs(k)); return 1 / m; });
-  for (let s = 0; s < 5; s++) { await go(p, s, 'train', 'maglev'); assert.ok(await tight() > 4000, 'rail ' + s); await go(p, s, 'car', 'corolla'); const r = await tight(); assert.ok(r > 90 && r < 3000, `road ${s}: ${r}`); await p.evaluate(() => T.humanAt(0)); assert.ok(await p.evaluate(() => T.tubes.every(([a, b]) => { for (let q = b - .1; q > a + .1; q -= .1) if (T.bendAt(q) !== 0) return false; return true; }))); }
+  for (let s = 0; s < 5; s++) { await go(p, s, 'train', 'maglev'); assert.ok(await tight() > (s === 1 ? 2500 : 4000), 'rail ' + s); await go(p, s, 'car', 'corolla'); const r = await tight(); assert.ok(r > 90 && r < 3000, `road ${s}: ${r}`); await p.evaluate(() => T.humanAt(0)); assert.ok(await p.evaluate(() => T.tubes.every(([a, b]) => { for (let q = b - .1; q > a + .1; q -= .1) if (T.bendAt(q) !== 0) return false; return true; }))); }
 });
 test('what is seen bends to the side the road goes, looking ahead and back', async () => {
   await go(p, 1, 'car', 'corolla'); const r = await p.evaluate(() => { const R = T.route(); let q = -.5, best = 0; for (let x = -1; x > -26; x -= .01) if (Math.abs(T.bendAt(x)) > best) { best = Math.abs(T.bendAt(x)); q = x; } T.HUM.dir = -1; T.HUM.yaw = 0; T.bendNow(q); const a = T.BEND[4]; T.HUM.dir = 1; T.bendNow(q); const b = T.BEND[4]; T.HUM.dir = -1; return [Math.sign(T.bendAt(q)), a, b]; });
