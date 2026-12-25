@@ -1,5 +1,5 @@
 // on a train you stand at the rear window of the last car (or in the front cab when looking ahead)
-const eyeKm = () => { const q = humanAt(S.k); return HUM.veh === 'train' && HUM.dir > 0 ? Math.min(isCar() ? -.005 : -.03, q + RAIL.len) : q; };
+const eyeKm = () => { if (inAir()) return inAir().q; const q = humanAt(S.k); return HUM.veh === 'train' && HUM.dir > 0 ? Math.min(isCar() ? -.005 : -.03, q + RAIL.len) : q; };
 const povF = () => .72 * Math.max(W, Math.min(Hh * 1.05, W * 1.15));
 function project(D, Y, z) { const F = povF(), a = HUM.yaw, d = D * Math.cos(a) + Y * Math.sin(a); if (d < .3) return null; let x = (Y * Math.cos(a) - D * Math.sin(a)) / d * F, y = (PIT() - z / d) * F; if (bendOn) { x += bendFor(Math.max(0, D)) * F; const r = tilt * (HUM.bike ? 1 : smooth01(D / (D + SPAN) / .25)), c1 = Math.cos(r), s1 = Math.sin(r); [x, y] = [x * c1 - y * s1, x * s1 + y * c1]; } return [W / 2 + x, Hh / 2 + y]; }
 // leading edge of the water in the open, smoothed between the 5 s steps
@@ -131,6 +131,6 @@ function drawTunnelGL(time) {
 const mouthAhead = (x0, D, xw) => { let m = 0; for (const [a, b] of tubes) { const d = D > 0 ? x0 < a ? wx(a) - xw : 0 : x0 > b ? xw - wx(b) : 0; if (d > 0 && (!m || d < m)) m = d; } return m; };
 const inBoreView = () => HUM.veh === 'train' && portalKm != null && inTunnel(eyeKm());
 function drawPovText() {
-  c.clearRect(0, 0, W, Hh); if (!res) return; const x0 = eyeKm(), k = Math.min(N, Math.floor(S.k)), eye = eyeOf(x0), onTrain = HUM.veh === 'train'; if (plane() && HUM.phase !== 'menu') { hudPlane(); return; } if (onTrain) { if (inTunnel(x0)) { windowFrame(); boreLabel(); hud(); return; } sheltersAhead(x0, eye); windowFrame(); signs(x0); } else if (HUM.phase !== 'menu') { sheltersAhead(x0, eye); if (HUM.up) parapet(); else if (HUM.bike && !WR) handlebar(); } wreckGlass(); let i = cellOf(x0) + 1, best = -1, ang = 0, top = 0, at = 0;
+  c.clearRect(0, 0, W, Hh); if (!res) return; const x0 = eyeKm(), k = Math.min(N, Math.floor(S.k)), eye = eyeOf(x0), onTrain = HUM.veh === 'train'; if (plane() && HUM.phase !== 'menu') { hudPlane(); return; } if (onTrain) { if (inTunnel(x0)) { windowFrame(); boreLabel(); hud(); return; } sheltersAhead(x0, eye); windowFrame(); signs(x0); } else if (HUM.phase !== 'menu') { sheltersAhead(x0, eye); if (inAir()) { /* nothing stands in front of the camera */ } else if (HUM.up) parapet(); else if (HUM.bike && !WR) handlebar(); } wreckGlass(); let i = cellOf(x0) + 1, best = -1, ang = 0, top = 0, at = 0;
   for (; i < n && km[i] < x0 + 45; i++) { const D = Math.max(5, (km[i] - x0) * 1000), e = z[i] + frames[k * n + i] - 6.727e-8 * D * D; if (frames[k * n + i] > .1 && e - eye > 1 && (e - eye) / D > ang) { ang = (e - eye) / D; best = i; top = e + 6.727e-8 * D * D - eye; at = D; } }
   crest = best > 0 ? [top, at] : null; hud(); }

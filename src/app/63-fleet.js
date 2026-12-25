@@ -28,7 +28,8 @@ function trainPlan(k0, q0 = RAIL.from, v0 = 0, halt = false) {
   }
   return { pos, caught, spd, endK };
 }
-const eyeOf = q => HUM.veh === 'plane' ? (FL ? FL.h : lin(q)) + 1.5 : HUM.veh === 'train' ? railZ(q) + (isCar() ? 1.25 : 3.4) : standing(q);
+const inAir = () => HUM.watch && HUM.view === 'pov' && HUM.air0 && HUM.veh === 'foot' ? HUM.air0 : null; // the camera that watches the water
+const eyeOf = q => inAir() ? inAir().z : HUM.veh === 'plane' ? (FL ? FL.h : lin(q)) + 1.5 : HUM.veh === 'train' ? railZ(q) + (isCar() ? 1.25 : 3.4) : standing(q);
 const standing = q => { const s = HUM.up?.s, up = (s ? landZ(s.q) + HUM.up.z : footZ(q)) + (HUM.bike ? 1.5 : 1.62) * (HUM.bal ? .82 + .18 * smooth01(balNow() * 1.6) : 1), top = waterTop(q) + .14, u = smooth01(downFor() / FALL); return Math.max(top, up + (Math.max(top, landZ(q) + .35) - up) * u); };
 const swept = () => HUM.on && HUM.phase !== 'menu' && HUM.veh === 'foot' && S.k >= (HUM.runK == null ? HUM.idle ?? 1e9 : HUM.caught ?? 1e9);
 const downFor = () => swept() ? (S.k - (HUM.runK == null ? HUM.idle : HUM.caught)) * FRAME : 0; // seconds since you lost your feet
